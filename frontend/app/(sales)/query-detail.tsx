@@ -15,13 +15,16 @@ import api from '../../utils/api';
 
 interface Query {
   id: string;
-  brand_name: string;
-  poc_name: string;
-  poc_contact: string;
+  client_brand_name: string;
+  category: string;
+  client_poc: string;
+  client_phone: string;
+  client_email: string;
   talent_requested: string;
   status: string;
   budget?: string;
   deal_type?: string;
+  deliverables?: string;
   notes?: string;
   created_at: string;
   updated_at: string;
@@ -75,6 +78,8 @@ export default function QueryDetail() {
         return '#4CAF50';
       case 'closed_lost':
         return '#F44336';
+      case 'follow_up':
+        return '#9C27B0';
       default:
         return '#666';
     }
@@ -115,10 +120,19 @@ export default function QueryDetail() {
         </View>
 
         <View style={styles.card}>
-          <View style={styles.field}>
-            <Text style={styles.fieldLabel}>Brand Name</Text>
-            <Text style={styles.fieldValue}>{query.brand_name}</Text>
-          </View>
+          {query.client_brand_name && (
+            <View style={styles.field}>
+              <Text style={styles.fieldLabel}>Client/Brand Name</Text>
+              <Text style={styles.fieldValue}>{query.client_brand_name}</Text>
+            </View>
+          )}
+
+          {query.category && (
+            <View style={styles.field}>
+              <Text style={styles.fieldLabel}>Category</Text>
+              <Text style={styles.fieldValue}>{query.category}</Text>
+            </View>
+          )}
 
           <View style={styles.field}>
             <Text style={styles.fieldLabel}>Talent Requested</Text>
@@ -126,14 +140,23 @@ export default function QueryDetail() {
           </View>
 
           <View style={styles.field}>
-            <Text style={styles.fieldLabel}>POC Name</Text>
-            <Text style={styles.fieldValue}>{query.poc_name}</Text>
+            <Text style={styles.fieldLabel}>Client POC</Text>
+            <Text style={styles.fieldValue}>{query.client_poc}</Text>
           </View>
 
-          <View style={styles.field}>
-            <Text style={styles.fieldLabel}>POC Contact</Text>
-            <Text style={styles.fieldValue}>{query.poc_contact}</Text>
-          </View>
+          {query.client_phone && (
+            <View style={styles.field}>
+              <Text style={styles.fieldLabel}>Client Phone</Text>
+              <Text style={styles.fieldValue}>{query.client_phone}</Text>
+            </View>
+          )}
+
+          {query.client_email && (
+            <View style={styles.field}>
+              <Text style={styles.fieldLabel}>Client Email</Text>
+              <Text style={styles.fieldValue}>{query.client_email}</Text>
+            </View>
+          )}
 
           {query.budget && (
             <View style={styles.field}>
@@ -146,6 +169,13 @@ export default function QueryDetail() {
             <View style={styles.field}>
               <Text style={styles.fieldLabel}>Deal Type</Text>
               <Text style={styles.fieldValue}>{query.deal_type}</Text>
+            </View>
+          )}
+
+          {query.deliverables && (
+            <View style={styles.field}>
+              <Text style={styles.fieldLabel}>Deliverables</Text>
+              <Text style={styles.fieldValue}>{query.deliverables}</Text>
             </View>
           )}
 
@@ -218,7 +248,7 @@ export default function QueryDetail() {
             </>
           )}
 
-          {(query.status === 'closed_won' || query.status === 'closed_lost') && (
+          {(query.status === 'closed_won' || query.status === 'closed_lost' || query.status === 'follow_up') && (
             <View style={styles.closedInfo}>
               <Ionicons
                 name="information-circle"
@@ -226,7 +256,9 @@ export default function QueryDetail() {
                 color="#666"
               />
               <Text style={styles.closedInfoText}>
-                This query is closed and cannot be updated
+                {query.status === 'follow_up' 
+                  ? 'This is a follow-up query'
+                  : 'This query is closed and cannot be updated'}
               </Text>
             </View>
           )}

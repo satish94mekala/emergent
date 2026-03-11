@@ -9,14 +9,15 @@ import {
   RefreshControl,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import api from '../../utils/api';
 
 interface Query {
   id: string;
-  brand_name: string;
-  poc_name: string;
+  client_brand_name: string;
+  category: string;
+  client_poc: string;
   talent_requested: string;
   status: string;
   created_at: string;
@@ -24,10 +25,18 @@ interface Query {
 
 export default function QueriesList() {
   const router = useRouter();
+  const params = useLocalSearchParams();
   const [queries, setQueries] = useState<Query[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [filter, setFilter] = useState<string | null>(null);
+
+  // Set status filter from URL params
+  useEffect(() => {
+    if (params.status && typeof params.status === 'string') {
+      setFilter(params.status);
+    }
+  }, [params.status]);
 
   useEffect(() => {
     loadQueries();
@@ -35,10 +44,10 @@ export default function QueriesList() {
 
   const loadQueries = async () => {
     try {
-      const params: any = {};
-      if (filter) params.status = filter;
+      const queryParams: any = {};
+      if (filter) queryParams.status = filter;
       
-      const response = await api.get('/queries', { params });
+      const response = await api.get('/queries', { params: queryParams });
       setQueries(response.data);
     } catch (error) {
       console.error('Error loading queries:', error);
@@ -63,6 +72,8 @@ export default function QueriesList() {
         return '#4CAF50';
       case 'closed_lost':
         return '#F44336';
+      case 'follow_up':
+        return '#9C27B0';
       default:
         return '#666';
     }
@@ -78,7 +89,9 @@ export default function QueriesList() {
       onPress={() => router.push(`/(sales)/query-detail?id=${item.id}`)}
     >
       <View style={styles.queryHeader}>
-        <Text style={styles.brandName}>{item.brand_name}</Text>
+        <Text style={styles.brandName}>
+          {item.client_brand_name || item.category || 'No Name'}
+        </Text>
         <View
           style={[
             styles.statusBadge,
@@ -90,7 +103,7 @@ export default function QueriesList() {
       </View>
       
       <Text style={styles.talentName}>{item.talent_requested}</Text>
-      <Text style={styles.pocName}>POC: {item.poc_name}</Text>
+      <Text style={styles.pocName}>Client POC: {item.client_poc}</Text>
       <Text style={styles.date}>
         {new Date(item.created_at).toLocaleDateString()}
       </Text>
@@ -128,7 +141,7 @@ export default function QueriesList() {
             All
           </Text>
         </TouchableOpacity>
-        {['new', 'ongoing', 'closed_won', 'closed_lost'].map((status) => (
+        {['new', 'ongoing', 'closed_won', 'closed_lost', 'follow_up'].map((status) => (
           <TouchableOpacity
             key={status}
             style={[

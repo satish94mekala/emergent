@@ -248,7 +248,24 @@ export default function QueryDetail() {
             </>
           )}
 
-          {(query.status === 'closed_won' || query.status === 'closed_lost' || query.status === 'follow_up') && (
+          {query.status === 'follow_up' && (
+            <TouchableOpacity
+              style={[styles.actionButton, { backgroundColor: '#FF9800' }]}
+              onPress={() => updateStatus('ongoing')}
+              disabled={updating}
+            >
+              {updating ? (
+                <ActivityIndicator color="#fff" />
+              ) : (
+                <>
+                  <Ionicons name="refresh" size={20} color="#fff" />
+                  <Text style={styles.actionButtonText}>Move Back to Ongoing</Text>
+                </>
+              )}
+            </TouchableOpacity>
+          )}
+
+          {(query.status === 'closed_won' || query.status === 'closed_lost') && (
             <View style={styles.closedInfo}>
               <Ionicons
                 name="information-circle"
@@ -256,9 +273,7 @@ export default function QueryDetail() {
                 color="#666"
               />
               <Text style={styles.closedInfoText}>
-                {query.status === 'follow_up' 
-                  ? 'This is a follow-up query'
-                  : 'This query is closed and cannot be updated'}
+                This query is closed and cannot be updated
               </Text>
             </View>
           )}

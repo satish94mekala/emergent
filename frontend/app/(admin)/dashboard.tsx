@@ -19,6 +19,7 @@ interface Stats {
   ongoing: number;
   closed_won: number;
   closed_lost: number;
+  follow_up: number;
 }
 
 interface User {
@@ -70,7 +71,7 @@ export default function AdminDashboard() {
     try {
       const params: any = {};
       if (selectedSalesPoc) {
-        params.sales_poc_user_id = selectedSalesPoc;
+        params.exceed_poc_user_id = selectedSalesPoc;
       }
       const response = await api.get('/queries/stats', { params });
       setStats(response.data);
@@ -106,15 +107,15 @@ export default function AdminDashboard() {
         </View>
 
         <View style={styles.filterCard}>
-          <Text style={styles.filterLabel}>Filter by Sales POC</Text>
+          <Text style={styles.filterLabel}>Filter by Exceed POC</Text>
           <TouchableOpacity
             style={styles.pocSelector}
             onPress={() => setShowPocPicker(!showPocPicker)}
           >
             <Text style={styles.pocSelectorText}>
               {selectedSalesPoc
-                ? salesUsers.find((u) => u.id === selectedSalesPoc)?.name || 'All Sales POCs'
-                : 'All Sales POCs'}
+                ? salesUsers.find((u) => u.id === selectedSalesPoc)?.name || 'All Exceed POCs'
+                : 'All Exceed POCs'}
             </Text>
             <Ionicons
               name={showPocPicker ? 'chevron-up' : 'chevron-down'}
@@ -141,7 +142,7 @@ export default function AdminDashboard() {
                     selectedSalesPoc === '' && styles.pocItemTextSelected,
                   ]}
                 >
-                  All Sales POCs
+                  All Exceed POCs
                 </Text>
               </TouchableOpacity>
               {salesUsers.map((u) => (
@@ -201,6 +202,14 @@ export default function AdminDashboard() {
           >
             <Text style={styles.statNumber}>{stats?.closed_lost || 0}</Text>
             <Text style={styles.statLabel}>Closed Lost</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.statCard, { backgroundColor: '#F3E5F5' }]}
+            onPress={() => router.push('/(admin)/queries?status=follow_up')}
+          >
+            <Text style={styles.statNumber}>{stats?.follow_up || 0}</Text>
+            <Text style={styles.statLabel}>Follow Up</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -279,14 +288,6 @@ const styles = StyleSheet.create({
   pocItemTextSelected: {
     color: '#007AFF',
     fontWeight: '600',
-  },
-  pickerContainer: {
-    backgroundColor: '#f5f5f5',
-    borderRadius: 8,
-    overflow: 'hidden',
-  },
-  picker: {
-    height: 50,
   },
   statsContainer: {
     flexDirection: 'row',

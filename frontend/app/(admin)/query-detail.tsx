@@ -8,7 +8,6 @@ import {
   ActivityIndicator,
   Alert,
   TextInput,
-  Modal,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
@@ -17,15 +16,18 @@ import api from '../../utils/api';
 
 interface Query {
   id: string;
-  brand_name: string;
-  poc_name: string;
-  poc_contact: string;
+  client_brand_name: string;
+  category: string;
+  client_poc: string;
+  client_phone: string;
+  client_email: string;
   talent_requested: string;
   status: string;
   budget?: string;
   deal_type?: string;
+  deliverables?: string;
   notes?: string;
-  sales_poc_name?: string;
+  exceed_poc_name?: string;
   created_at: string;
   updated_at: string;
 }
@@ -38,6 +40,7 @@ export default function AdminQueryDetail() {
   const [updating, setUpdating] = useState(false);
   const [editMode, setEditMode] = useState(false);
   const [editData, setEditData] = useState<any>({});
+  const [showStatusPicker, setShowStatusPicker] = useState(false);
 
   useEffect(() => {
     if (id) {
@@ -58,19 +61,6 @@ export default function AdminQueryDetail() {
     }
   };
 
-  const updateStatus = async (newStatus: string) => {
-    setUpdating(true);
-    try {
-      const response = await api.put(`/queries/${id}`, { status: newStatus });
-      setQuery(response.data);
-      Alert.alert('Success', `Status updated to ${newStatus.replace('_', ' ').toUpperCase()}`);
-    } catch (error: any) {
-      Alert.alert('Error', error.response?.data?.detail || 'Failed to update status');
-    } finally {
-      setUpdating(false);
-    }
-  };
-
   const saveChanges = async () => {
     setUpdating(true);
     try {
@@ -80,6 +70,19 @@ export default function AdminQueryDetail() {
       Alert.alert('Success', 'Query updated successfully');
     } catch (error: any) {
       Alert.alert('Error', error.response?.data?.detail || 'Failed to update query');
+    } finally {
+      setUpdating(false);
+    }
+  };
+
+  const updateStatus = async (newStatus: string) => {
+    setUpdating(true);
+    try {
+      const response = await api.put(`/queries/${id}`, { status: newStatus });
+      setQuery(response.data);
+      Alert.alert('Success', `Status updated to ${newStatus.replace('_', ' ').toUpperCase()}`);
+    } catch (error: any) {
+      Alert.alert('Error', error.response?.data?.detail || 'Failed to update status');
     } finally {
       setUpdating(false);
     }
@@ -119,6 +122,8 @@ export default function AdminQueryDetail() {
         return '#4CAF50';
       case 'closed_lost':
         return '#F44336';
+      case 'follow_up':
+        return '#9C27B0';
       default:
         return '#666';
     }
@@ -164,11 +169,57 @@ export default function AdminQueryDetail() {
           {editMode ? (
             <>
               <View style={styles.field}>
-                <Text style={styles.fieldLabel}>Brand Name</Text>
+                <Text style={styles.fieldLabel}>Status</Text>
+                <TouchableOpacity
+                  style={styles.statusSelector}
+                  onPress={() => setShowStatusPicker(!showStatusPicker)}
+                >
+                  <View style={[styles.statusDot, { backgroundColor: getStatusColor(editData.status || query.status) }]} />
+                  <Text style={styles.statusSelectorText}>
+                    {(editData.status || query.status).replace('_', ' ').toUpperCase()}
+                  </Text>
+                  <Ionicons name={showStatusPicker ? 'chevron-up' : 'chevron-down'} size={20} color="#666" />
+                </TouchableOpacity>
+                {showStatusPicker && (
+                  <View style={styles.statusPickerList}>
+                    {['new', 'ongoing', 'closed_won', 'closed_lost', 'follow_up'].map((s) => (
+                      <TouchableOpacity
+                        key={s}
+                        style={[
+                          styles.statusPickerItem,
+                          (editData.status || query.status) === s && styles.statusPickerItemSelected,
+                        ]}
+                        onPress={() => {
+                          setEditData({ ...editData, status: s });
+                          setShowStatusPicker(false);
+                        }}
+                      >
+                        <View style={[styles.statusDot, { backgroundColor: getStatusColor(s) }]} />
+                        <Text style={[
+                          styles.statusPickerItemText,
+                          (editData.status || query.status) === s && styles.statusPickerItemTextSelected,
+                        ]}>
+                          {s.replace('_', ' ').toUpperCase()}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                )}
+              </View>
+              <View style={styles.field}>
+                <Text style={styles.fieldLabel}>Client/Brand Name</Text>
                 <TextInput
                   style={styles.input}
-                  value={editData.brand_name}
-                  onChangeText={(text) => setEditData({ ...editData, brand_name: text })}
+                  value={editData.client_brand_name}
+                  onChangeText={(text) => setEditData({ ...editData, client_brand_name: text })}
+                />
+              </View>
+              <View style={styles.field}>
+                <Text style={styles.fieldLabel}>Category</Text>
+                <TextInput
+                  style={styles.input}
+                  value={editData.category || ''}
+                  onChangeText={(text) => setEditData({ ...editData, category: text })}
                 />
               </View>
               <View style={styles.field}>
@@ -180,19 +231,27 @@ export default function AdminQueryDetail() {
                 />
               </View>
               <View style={styles.field}>
-                <Text style={styles.fieldLabel}>POC Name</Text>
+                <Text style={styles.fieldLabel}>Client POC</Text>
                 <TextInput
                   style={styles.input}
-                  value={editData.poc_name}
-                  onChangeText={(text) => setEditData({ ...editData, poc_name: text })}
+                  value={editData.client_poc}
+                  onChangeText={(text) => setEditData({ ...editData, client_poc: text })}
                 />
               </View>
               <View style={styles.field}>
-                <Text style={styles.fieldLabel}>POC Contact</Text>
+                <Text style={styles.fieldLabel}>Client Phone</Text>
                 <TextInput
                   style={styles.input}
-                  value={editData.poc_contact}
-                  onChangeText={(text) => setEditData({ ...editData, poc_contact: text })}
+                  value={editData.client_phone || ''}
+                  onChangeText={(text) => setEditData({ ...editData, client_phone: text })}
+                />
+              </View>
+              <View style={styles.field}>
+                <Text style={styles.fieldLabel}>Client Email</Text>
+                <TextInput
+                  style={styles.input}
+                  value={editData.client_email || ''}
+                  onChangeText={(text) => setEditData({ ...editData, client_email: text })}
                 />
               </View>
               <View style={styles.field}>
@@ -201,6 +260,24 @@ export default function AdminQueryDetail() {
                   style={styles.input}
                   value={editData.budget || ''}
                   onChangeText={(text) => setEditData({ ...editData, budget: text })}
+                />
+              </View>
+              <View style={styles.field}>
+                <Text style={styles.fieldLabel}>Deal Type</Text>
+                <TextInput
+                  style={styles.input}
+                  value={editData.deal_type || ''}
+                  onChangeText={(text) => setEditData({ ...editData, deal_type: text })}
+                />
+              </View>
+              <View style={styles.field}>
+                <Text style={styles.fieldLabel}>Deliverables</Text>
+                <TextInput
+                  style={[styles.input, styles.textArea]}
+                  value={editData.deliverables || ''}
+                  onChangeText={(text) => setEditData({ ...editData, deliverables: text })}
+                  multiline
+                  numberOfLines={3}
                 />
               </View>
               <View style={styles.field}>
@@ -223,44 +300,66 @@ export default function AdminQueryDetail() {
             </>
           ) : (
             <>
-              <View style={styles.field}>
-                <Text style={styles.fieldLabel}>Brand Name</Text>
-                <Text style={styles.fieldValue}>{query.brand_name}</Text>
-              </View>
+              {query.client_brand_name ? (
+                <View style={styles.field}>
+                  <Text style={styles.fieldLabel}>Client/Brand Name</Text>
+                  <Text style={styles.fieldValue}>{query.client_brand_name}</Text>
+                </View>
+              ) : null}
+              {query.category ? (
+                <View style={styles.field}>
+                  <Text style={styles.fieldLabel}>Category</Text>
+                  <Text style={styles.fieldValue}>{query.category}</Text>
+                </View>
+              ) : null}
               <View style={styles.field}>
                 <Text style={styles.fieldLabel}>Talent Requested</Text>
                 <Text style={styles.fieldValue}>{query.talent_requested}</Text>
               </View>
               <View style={styles.field}>
-                <Text style={styles.fieldLabel}>POC Name</Text>
-                <Text style={styles.fieldValue}>{query.poc_name}</Text>
+                <Text style={styles.fieldLabel}>Client POC</Text>
+                <Text style={styles.fieldValue}>{query.client_poc}</Text>
               </View>
+              {query.client_phone ? (
+                <View style={styles.field}>
+                  <Text style={styles.fieldLabel}>Client Phone</Text>
+                  <Text style={styles.fieldValue}>{query.client_phone}</Text>
+                </View>
+              ) : null}
+              {query.client_email ? (
+                <View style={styles.field}>
+                  <Text style={styles.fieldLabel}>Client Email</Text>
+                  <Text style={styles.fieldValue}>{query.client_email}</Text>
+                </View>
+              ) : null}
               <View style={styles.field}>
-                <Text style={styles.fieldLabel}>POC Contact</Text>
-                <Text style={styles.fieldValue}>{query.poc_contact}</Text>
+                <Text style={styles.fieldLabel}>Exceed POC</Text>
+                <Text style={styles.fieldValue}>{query.exceed_poc_name}</Text>
               </View>
-              <View style={styles.field}>
-                <Text style={styles.fieldLabel}>Sales POC</Text>
-                <Text style={styles.fieldValue}>{query.sales_poc_name}</Text>
-              </View>
-              {query.budget && (
+              {query.budget ? (
                 <View style={styles.field}>
                   <Text style={styles.fieldLabel}>Budget</Text>
                   <Text style={styles.fieldValue}>{query.budget}</Text>
                 </View>
-              )}
-              {query.deal_type && (
+              ) : null}
+              {query.deal_type ? (
                 <View style={styles.field}>
                   <Text style={styles.fieldLabel}>Deal Type</Text>
                   <Text style={styles.fieldValue}>{query.deal_type}</Text>
                 </View>
-              )}
-              {query.notes && (
+              ) : null}
+              {query.deliverables ? (
+                <View style={styles.field}>
+                  <Text style={styles.fieldLabel}>Deliverables</Text>
+                  <Text style={styles.fieldValue}>{query.deliverables}</Text>
+                </View>
+              ) : null}
+              {query.notes ? (
                 <View style={styles.field}>
                   <Text style={styles.fieldLabel}>Notes</Text>
                   <Text style={styles.fieldValue}>{query.notes}</Text>
                 </View>
-              )}
+              ) : null}
               <View style={styles.field}>
                 <Text style={styles.fieldLabel}>Created</Text>
                 <Text style={styles.fieldValue}>
@@ -273,6 +372,87 @@ export default function AdminQueryDetail() {
 
         {!editMode && (
           <View style={styles.actionsCard}>
+            <Text style={styles.actionsTitle}>Update Status</Text>
+
+            {query.status === 'new' && (
+              <TouchableOpacity
+                style={[styles.actionButton, { backgroundColor: '#FF9800' }]}
+                onPress={() => updateStatus('ongoing')}
+                disabled={updating}
+              >
+                {updating ? (
+                  <ActivityIndicator color="#fff" />
+                ) : (
+                  <>
+                    <Ionicons name="play" size={20} color="#fff" />
+                    <Text style={styles.actionButtonText}>Move to Ongoing</Text>
+                  </>
+                )}
+              </TouchableOpacity>
+            )}
+
+            {query.status === 'ongoing' && (
+              <>
+                <TouchableOpacity
+                  style={[styles.actionButton, { backgroundColor: '#4CAF50' }]}
+                  onPress={() => updateStatus('closed_won')}
+                  disabled={updating}
+                >
+                  {updating ? (
+                    <ActivityIndicator color="#fff" />
+                  ) : (
+                    <>
+                      <Ionicons name="checkmark-circle" size={20} color="#fff" />
+                      <Text style={styles.actionButtonText}>Mark as Closed Won</Text>
+                    </>
+                  )}
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[styles.actionButton, { backgroundColor: '#F44336' }]}
+                  onPress={() => updateStatus('closed_lost')}
+                  disabled={updating}
+                >
+                  {updating ? (
+                    <ActivityIndicator color="#fff" />
+                  ) : (
+                    <>
+                      <Ionicons name="close-circle" size={20} color="#fff" />
+                      <Text style={styles.actionButtonText}>Mark as Closed Lost</Text>
+                    </>
+                  )}
+                </TouchableOpacity>
+              </>
+            )}
+
+            {query.status === 'follow_up' && (
+              <TouchableOpacity
+                style={[styles.actionButton, { backgroundColor: '#FF9800' }]}
+                onPress={() => updateStatus('ongoing')}
+                disabled={updating}
+              >
+                {updating ? (
+                  <ActivityIndicator color="#fff" />
+                ) : (
+                  <>
+                    <Ionicons name="refresh" size={20} color="#fff" />
+                    <Text style={styles.actionButtonText}>Move Back to Ongoing</Text>
+                  </>
+                )}
+              </TouchableOpacity>
+            )}
+
+            {(query.status === 'closed_won' || query.status === 'closed_lost') && (
+              <View style={styles.closedInfo}>
+                <Ionicons name="information-circle" size={20} color="#666" />
+                <Text style={styles.closedInfoText}>
+                  This query is closed. Use Edit mode to change status.
+                </Text>
+              </View>
+            )}
+
+            <View style={styles.divider} />
+
             <TouchableOpacity style={styles.deleteButton} onPress={deleteQuery}>
               <Ionicons name="trash" size={20} color="#fff" />
               <Text style={styles.deleteButtonText}>Delete Query</Text>
@@ -355,6 +535,52 @@ const styles = StyleSheet.create({
     minHeight: 100,
     textAlignVertical: 'top',
   },
+  statusSelector: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#f5f5f5',
+    borderRadius: 8,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#e0e0e0',
+  },
+  statusDot: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    marginRight: 8,
+  },
+  statusSelectorText: {
+    fontSize: 14,
+    color: '#1a1a1a',
+    flex: 1,
+    fontWeight: '500',
+  },
+  statusPickerList: {
+    marginTop: 8,
+    backgroundColor: '#fff',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#e0e0e0',
+  },
+  statusPickerItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f5f5f5',
+  },
+  statusPickerItemSelected: {
+    backgroundColor: '#E3F2FD',
+  },
+  statusPickerItemText: {
+    fontSize: 14,
+    color: '#1a1a1a',
+  },
+  statusPickerItemTextSelected: {
+    color: '#007AFF',
+    fontWeight: '600',
+  },
   saveButton: {
     backgroundColor: '#007AFF',
     borderRadius: 12,
@@ -370,6 +596,45 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
     borderRadius: 12,
     padding: 16,
+  },
+  actionsTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#1a1a1a',
+    marginBottom: 16,
+  },
+  actionButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 16,
+    borderRadius: 12,
+    marginBottom: 12,
+    gap: 8,
+  },
+  actionButtonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  closedInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    padding: 16,
+    backgroundColor: '#f5f5f5',
+    borderRadius: 12,
+    marginBottom: 12,
+  },
+  closedInfoText: {
+    flex: 1,
+    fontSize: 14,
+    color: '#666',
+  },
+  divider: {
+    height: 1,
+    backgroundColor: '#e0e0e0',
+    marginVertical: 12,
   },
   deleteButton: {
     flexDirection: 'row',

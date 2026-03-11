@@ -15,10 +15,11 @@ import api from '../../utils/api';
 
 interface Query {
   id: string;
-  brand_name: string;
-  poc_name: string;
+  client_brand_name: string;
+  category: string;
+  client_poc: string;
   talent_requested: string;
-  sales_poc_name: string;
+  exceed_poc_name: string;
   status: string;
   created_at: string;
 }
@@ -75,7 +76,7 @@ export default function AdminQueriesList() {
     try {
       const params: any = {};
       if (statusFilter) params.status = statusFilter;
-      if (salesPocFilter) params.sales_poc_user_id = salesPocFilter;
+      if (salesPocFilter) params.exceed_poc_user_id = salesPocFilter;
       
       const response = await api.get('/queries', { params });
       setQueries(response.data);
@@ -102,6 +103,8 @@ export default function AdminQueriesList() {
         return '#4CAF50';
       case 'closed_lost':
         return '#F44336';
+      case 'follow_up':
+        return '#9C27B0';
       default:
         return '#666';
     }
@@ -117,7 +120,9 @@ export default function AdminQueriesList() {
       onPress={() => router.push(`/(admin)/query-detail?id=${item.id}`)}
     >
       <View style={styles.queryHeader}>
-        <Text style={styles.brandName}>{item.brand_name}</Text>
+        <Text style={styles.brandName}>
+          {item.client_brand_name || item.category || 'No Name'}
+        </Text>
         <View
           style={[
             styles.statusBadge,
@@ -129,8 +134,8 @@ export default function AdminQueriesList() {
       </View>
       
       <Text style={styles.talentName}>{item.talent_requested}</Text>
-      <Text style={styles.pocName}>POC: {item.poc_name}</Text>
-      <Text style={styles.salesPoc}>Sales: {item.sales_poc_name}</Text>
+      <Text style={styles.pocName}>Client POC: {item.client_poc}</Text>
+      <Text style={styles.salesPoc}>Exceed POC: {item.exceed_poc_name}</Text>
       <Text style={styles.date}>
         {new Date(item.created_at).toLocaleDateString()}
       </Text>
@@ -153,7 +158,7 @@ export default function AdminQueriesList() {
 
       <View style={styles.filtersSection}>
         <View style={styles.salesPocFilterContainer}>
-          <Text style={styles.filterLabel}>Sales POC</Text>
+          <Text style={styles.filterLabel}>Exceed POC</Text>
           <TouchableOpacity
             style={styles.pocSelector}
             onPress={() => setShowPocPicker(!showPocPicker)}
@@ -234,7 +239,7 @@ export default function AdminQueriesList() {
               All
             </Text>
           </TouchableOpacity>
-          {['new', 'ongoing', 'closed_won', 'closed_lost'].map((status) => (
+          {['new', 'ongoing', 'closed_won', 'closed_lost', 'follow_up'].map((status) => (
             <TouchableOpacity
               key={status}
               style={[
@@ -344,14 +349,6 @@ const styles = StyleSheet.create({
   pocItemTextSelected: {
     color: '#007AFF',
     fontWeight: '600',
-  },
-  pickerContainer: {
-    backgroundColor: '#f5f5f5',
-    borderRadius: 8,
-    overflow: 'hidden',
-  },
-  picker: {
-    height: 40,
   },
   statusFilterContainer: {
     flexDirection: 'row',

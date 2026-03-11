@@ -1,13 +1,73 @@
-import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, Alert, ActivityIndicator, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import * as FileSystem from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
 import { useAuth } from '../../contexts/AuthContext';
+import api from '../../utils/api';
 
 export default function AdminProfile() {
   const { user, logout } = useAuth();
   const router = useRouter();
+  const [exporting, setExporting] = useState(false);
+
+  const handleExport = async () => {
+    setExporting(true);
+    try {
+      // Get the token from storage
+      const token = await (async () => {
+        if (Platform.OS === 'web') {
+          const AsyncStorage = await import('@react-native-async-storage/async-storage');
+          return await AsyncStorage.default.getItem('auth_token');
+        } else {
+          const SecureStore = await import('expo-secure-store');
+          return await SecureStore.getItemAsync('auth_token');
+        }
+      })();
+
+      if (!token) {
+        Alert.alert('Error', 'Not authenticated');
+        return;
+      }
+
+      // Download CSV file
+      const fileUri = FileSystem.documentDirectory + `queries_export_${Date.now()}.csv`;
+      
+      const downloadResult = await FileSystem.downloadAsync(
+        `${process.env.EXPO_PUBLIC_BACKEND_URL}/api/queries/export/csv`,
+        fileUri,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      if (downloadResult.status === 200) {
+        // Check if sharing is available
+        const isAvailable = await Sharing.isAvailableAsync();
+        if (isAvailable) {
+          await Sharing.shareAsync(downloadResult.uri, {
+            mimeType: 'text/csv',
+            dialogTitle: 'Export Queries Data',
+            UTI: 'public.comma-separated-values-text',
+          });
+          Alert.alert('Success', 'Data exported successfully');
+        } else {
+          Alert.alert('Success', `File saved to: ${downloadResult.uri}`);
+        }
+      } else {
+        Alert.alert('Error', 'Failed to export data');
+      }
+    } catch (error: any) {
+      console.error('Export error:', error);
+      Alert.alert('Error', error.message || 'Failed to export data');
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const handleLogout = () => {
     Alert.alert('Logout', 'Are you sure you want to logout?', [
@@ -64,6 +124,21 @@ export default function AdminProfile() {
             </Text>
           </View>
         </View>
+
+        <TouchableOpacity
+          style={styles.exportButton}
+          onPress={handleExport}
+          disabled={exporting}
+        >
+          {exporting ? (
+            <ActivityIndicator color="#007AFF" />
+          ) : (
+            <>
+              <Ionicons name="download-outline" size={20} color="#007AFF" />
+              <Text style={styles.exportButtonText}>Export Data (CSV)</Text>
+            </>
+          )}
+        </TouchableOpacity>
 
         <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
           <Ionicons name="log-out-outline" size={20} color="#F44336" />
@@ -152,6 +227,23 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#1a1a1a',
     fontWeight: '500',
+  },
+  exportButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#fff',
+    padding: 16,
+    borderRadius: 12,
+    gap: 8,
+    borderWidth: 1,
+    borderColor: '#007AFF',
+    marginBottom: 16,
+  },
+  exportButtonText: {
+    color: '#007AFF',
+    fontSize: 16,
+    fontWeight: '600',
   },
   logoutButton: {
     flexDirection: 'row',

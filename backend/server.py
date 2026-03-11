@@ -466,6 +466,68 @@ async def delete_query(query_id: str, admin: dict = Depends(get_admin_user)):
         raise HTTPException(status_code=404, detail="Query not found")
     return {"message": "Query deleted successfully"}
 
+@api_router.get("/queries/export/csv")
+async def export_queries_csv(admin: dict = Depends(get_admin_user)):
+    from fastapi.responses import StreamingResponse
+    import csv
+    import io
+    
+    # Get all queries
+    queries = await db.queries.find().sort('created_at', -1).to_list(10000)
+    
+    # Enrich with Exceed POC names
+    for q in queries:
+        user = await db.users.find_one({'_id': ObjectId(q['exceed_poc_user_id'])})
+        q['exceed_poc_name'] = user['name'] if user else 'Unknown'
+    
+    # Create CSV in memory
+    output = io.StringIO()
+    writer = csv.writer(output)
+    
+    # Write headers
+    headers = [
+        'ID', 'Client/Brand Name', 'Category', 'Client POC', 'Client Phone', 
+        'Client Email', 'Talent Requested', 'Exceed POC', 'Status', 
+        'Budget', 'Deal Type', 'Deliverables', 'Notes', 'Closed Lost Reason',
+        'Created Date', 'Updated Date', 'Closed Lost Date'
+    ]
+    writer.writerow(headers)
+    
+    # Write data rows
+    for q in queries:
+        row = [
+            str(q.get('_id', '')),
+            q.get('client_brand_name', ''),
+            q.get('category', ''),
+            q.get('client_poc', ''),
+            q.get('client_phone', ''),
+            q.get('client_email', ''),
+            q.get('talent_requested', ''),
+            q.get('exceed_poc_name', ''),
+            q.get('status', ''),
+            q.get('budget', ''),
+            q.get('deal_type', ''),
+            q.get('deliverables', ''),
+            q.get('notes', ''),
+            q.get('closed_lost_reason', ''),
+            q.get('created_at', '').isoformat() if q.get('created_at') else '',
+            q.get('updated_at', '').isoformat() if q.get('updated_at') else '',
+            q.get('closed_lost_date', '').isoformat() if q.get('closed_lost_date') else '',
+        ]
+        writer.writerow(row)
+    
+    # Prepare response
+    output.seek(0)
+    
+    from datetime import datetime
+    filename = f"queries_export_{datetime.utcnow().strftime('%Y%m%d_%H%M%S')}.csv"
+    
+    return StreamingResponse(
+        iter([output.getvalue()]),
+        media_type="text/csv",
+        headers={"Content-Disposition": f"attachment; filename={filename}"}
+    )
+
 # ==================== App Setup ====================
 
 app.include_router(api_router)

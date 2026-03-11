@@ -30,7 +30,8 @@ export default function Login() {
     setLoading(true);
     try {
       await login(email, password);
-      // Navigation is handled by index.tsx
+      // Force navigation to root which will then redirect based on role
+      router.replace('/');
     } catch (error: any) {
       Alert.alert('Login Failed', error.message || 'Invalid credentials');
     } finally {

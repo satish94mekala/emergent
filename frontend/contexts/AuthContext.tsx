@@ -1,5 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import * as SecureStore from 'expo-secure-store';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
 import axios from 'axios';
 
 const BACKEND_URL = process.env.EXPO_PUBLIC_BACKEND_URL;
@@ -23,6 +25,33 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+// Storage utility that uses SecureStore on native and AsyncStorage on web
+const storage = {
+  async setItem(key: string, value: string) {
+    if (Platform.OS === 'web') {
+      await AsyncStorage.setItem(key, value);
+    } else {
+      await SecureStore.setItemAsync(key, value);
+    }
+  },
+  
+  async getItem(key: string): Promise<string | null> {
+    if (Platform.OS === 'web') {
+      return await AsyncStorage.getItem(key);
+    } else {
+      return await SecureStore.getItemAsync(key);
+    }
+  },
+  
+  async removeItem(key: string) {
+    if (Platform.OS === 'web') {
+      await AsyncStorage.removeItem(key);
+    } else {
+      await SecureStore.deleteItemAsync(key);
+    }
+  }
+};
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
@@ -34,8 +63,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const loadStoredAuth = async () => {
     try {
-      const storedToken = await SecureStore.getItemAsync('auth_token');
-      const storedUser = await SecureStore.getItemAsync('auth_user');
+      const storedToken = await storage.getItem('auth_token');
+      const storedUser = await storage.getItem('auth_user');
       
       if (storedToken && storedUser) {
         setToken(storedToken);
@@ -50,27 +79,32 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const login = async (email: string, password: string) => {
     try {
+      console.log('🔐 Login attempt for:', email);
       const response = await axios.post(`${BACKEND_URL}/api/auth/login`, {
         email,
         password,
       });
 
+      console.log('✓ Login response received:', response.data);
       const { token: newToken, user: newUser } = response.data;
       
-      await SecureStore.setItemAsync('auth_token', newToken);
-      await SecureStore.setItemAsync('auth_user', JSON.stringify(newUser));
+      console.log('💾 Storing token and user...');
+      await storage.setItem('auth_token', newToken);
+      await storage.setItem('auth_user', JSON.stringify(newUser));
       
+      console.log('✅ Token and user stored successfully');
       setToken(newToken);
       setUser(newUser);
+      console.log('✅ State updated - user:', newUser.email, 'role:', newUser.role);
     } catch (error: any) {
-      console.error('Login error:', error);
+      console.error('❌ Login error:', error);
       throw new Error(error.response?.data?.detail || 'Login failed');
     }
   };
 
   const logout = async () => {
-    await SecureStore.deleteItemAsync('auth_token');
-    await SecureStore.deleteItemAsync('auth_user');
+    await storage.removeItem('auth_token');
+    await storage.removeItem('auth_user');
     setToken(null);
     setUser(null);
   };

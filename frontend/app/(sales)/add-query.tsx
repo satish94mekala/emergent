@@ -13,7 +13,6 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { Picker } from '@react-native-picker/picker';
 import api from '../../utils/api';
 
 export default function AddQuery() {
@@ -28,14 +27,6 @@ export default function AddQuery() {
     deal_type: '',
     notes: '',
   });
-
-  const dealTypes = [
-    'Digital Post',
-    'Campaign',
-    'Event',
-    'Endorsement',
-    'Other',
-  ];
 
   const handleSubmit = async () => {
     // Validate required fields
@@ -166,21 +157,15 @@ export default function AddQuery() {
 
             <View style={styles.fieldContainer}>
               <Text style={styles.label}>Deal Type (Optional)</Text>
-              <View style={styles.pickerContainer}>
-                <Picker
-                  selectedValue={formData.deal_type}
-                  onValueChange={(value) =>
-                    setFormData({ ...formData, deal_type: value })
-                  }
-                  enabled={!loading}
-                  style={styles.picker}
-                >
-                  <Picker.Item label="Select deal type" value="" />
-                  {dealTypes.map((type) => (
-                    <Picker.Item key={type} label={type} value={type} />
-                  ))}
-                </Picker>
-              </View>
+              <TextInput
+                style={styles.input}
+                value={formData.deal_type}
+                onChangeText={(text) =>
+                  setFormData({ ...formData, deal_type: text })
+                }
+                placeholder="e.g., Digital Post, Campaign, Event"
+                editable={!loading}
+              />
             </View>
 
             <View style={styles.fieldContainer}>

@@ -8,7 +8,6 @@ import {
   RefreshControl,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useIsFocused } from '@react-navigation/native';
 import api from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 
@@ -21,17 +20,13 @@ interface Stats {
 
 export default function SalesDashboard() {
   const { user } = useAuth();
-  const isFocused = useIsFocused();
   const [stats, setStats] = useState<Stats | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  // Load stats when screen comes into focus
   useEffect(() => {
-    if (isFocused) {
-      loadStats();
-    }
-  }, [isFocused]);
+    loadStats();
+  }, []);
 
   const loadStats = async () => {
     try {

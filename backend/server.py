@@ -85,38 +85,49 @@ class LoginResponse(BaseModel):
     user: UserResponse
 
 class QueryCreate(BaseModel):
-    brand_name: str
-    poc_name: str
-    poc_contact: str
+    client_brand_name: str
+    client_poc: str
+    client_phone: Optional[str] = None
+    client_email: Optional[str] = None
     talent_requested: str
+    category: Optional[str] = None
     budget: Optional[str] = None
     deal_type: Optional[str] = None
+    deliverables: Optional[str] = None
     notes: Optional[str] = None
 
 class QueryUpdate(BaseModel):
-    brand_name: Optional[str] = None
-    poc_name: Optional[str] = None
-    poc_contact: Optional[str] = None
+    client_brand_name: Optional[str] = None
+    client_poc: Optional[str] = None
+    client_phone: Optional[str] = None
+    client_email: Optional[str] = None
     talent_requested: Optional[str] = None
+    category: Optional[str] = None
     budget: Optional[str] = None
     deal_type: Optional[str] = None
+    deliverables: Optional[str] = None
     notes: Optional[str] = None
     status: Optional[str] = None
     closed_lost_reason: Optional[str] = None
+    closed_lost_date: Optional[datetime] = None
 
 class QueryResponse(BaseModel):
     id: str
-    brand_name: str
-    poc_name: str
-    poc_contact: str
+    client_brand_name: str
+    client_poc: str
+    client_phone: Optional[str] = None
+    client_email: Optional[str] = None
     talent_requested: str
-    sales_poc_user_id: str
-    sales_poc_name: Optional[str] = None
+    exceed_poc_user_id: str
+    exceed_poc_name: Optional[str] = None
     status: str
+    category: Optional[str] = None
     budget: Optional[str] = None
     deal_type: Optional[str] = None
+    deliverables: Optional[str] = None
     notes: Optional[str] = None
     closed_lost_reason: Optional[str] = None
+    closed_lost_date: Optional[datetime] = None
     created_at: datetime
     updated_at: datetime
 
@@ -125,6 +136,7 @@ class StatsResponse(BaseModel):
     ongoing: int
     closed_won: int
     closed_lost: int
+    follow_up: int
 
 # ==================== Auth Utilities ====================
 
@@ -300,24 +312,42 @@ async def delete_user(user_id: str, admin: dict = Depends(get_admin_user)):
 # ==================== Query Routes ====================
 
 @api_router.get("/queries/stats", response_model=StatsResponse)
-async def get_query_stats(sales_poc_user_id: Optional[str] = None, current_user: dict = Depends(get_current_user)):
+async def get_query_stats(exceed_poc_user_id: Optional[str] = None, current_user: dict = Depends(get_current_user)):
     # Build query based on role
     query = {}
     if current_user['role'] == 'sales':
-        query['sales_poc_user_id'] = current_user['id']
-    elif sales_poc_user_id:
-        query['sales_poc_user_id'] = sales_poc_user_id
+        query['exceed_poc_user_id'] = current_user['id']
+    elif exceed_poc_user_id:
+        query['exceed_poc_user_id'] = exceed_poc_user_id
     
-    # Count by status
-    pipeline = [
-        {'$match': query},
-        {'$group': {'_id': '$status', 'count': {'$sum': 1}}}
-    ]
-    results = await db.queries.aggregate(pipeline).to_list(100)
+    # Get all queries
+    queries = await db.queries.find(query).to_list(10000)
     
-    stats = {'new': 0, 'ongoing': 0, 'closed_won': 0, 'closed_lost': 0}
-    for item in results:
-        stats[item['_id']] = item['count']
+    # Calculate stats including follow_up logic
+    stats = {'new': 0, 'ongoing': 0, 'closed_won': 0, 'closed_lost': 0, 'follow_up': 0}
+    now = datetime.utcnow()
+    
+    for q in queries:
+        status = q.get('status', 'new')
+        
+        # Check if closed_lost should move to follow_up (30 days after closed_lost_date)
+        if status == 'closed_lost':
+            closed_lost_date = q.get('closed_lost_date')
+            if closed_lost_date:
+                days_since_closed = (now - closed_lost_date).days
+                if days_since_closed >= 30:
+                    # Automatically update to follow_up
+                    await db.queries.update_one(
+                        {'_id': q['_id']},
+                        {'$set': {'status': 'follow_up', 'updated_at': now}}
+                    )
+                    stats['follow_up'] += 1
+                else:
+                    stats['closed_lost'] += 1
+            else:
+                stats['closed_lost'] += 1
+        elif status in stats:
+            stats[status] += 1
     
     return StatsResponse(**stats)
 
@@ -325,15 +355,15 @@ async def get_query_stats(sales_poc_user_id: Optional[str] = None, current_user:
 async def get_queries(
     status: Optional[str] = None,
     talent: Optional[str] = None,
-    sales_poc_user_id: Optional[str] = None,
+    exceed_poc_user_id: Optional[str] = None,
     current_user: dict = Depends(get_current_user)
 ):
     # Build query with access control
     query = {}
     if current_user['role'] == 'sales':
-        query['sales_poc_user_id'] = current_user['id']
-    elif sales_poc_user_id:
-        query['sales_poc_user_id'] = sales_poc_user_id
+        query['exceed_poc_user_id'] = current_user['id']
+    elif exceed_poc_user_id:
+        query['exceed_poc_user_id'] = exceed_poc_user_id
     
     if status:
         query['status'] = status
@@ -342,10 +372,10 @@ async def get_queries(
     
     queries = await db.queries.find(query).sort('created_at', -1).to_list(1000)
     
-    # Enrich with sales POC names
+    # Enrich with exceed POC names
     for q in queries:
-        user = await db.users.find_one({'_id': ObjectId(q['sales_poc_user_id'])})
-        q['sales_poc_name'] = user['name'] if user else 'Unknown'
+        user = await db.users.find_one({'_id': ObjectId(q['exceed_poc_user_id'])})
+        q['exceed_poc_name'] = user['name'] if user else 'Unknown'
     
     return [QueryResponse(**serialize_doc(q)) for q in queries]
 
@@ -356,19 +386,33 @@ async def get_query(query_id: str, current_user: dict = Depends(get_current_user
         raise HTTPException(status_code=404, detail="Query not found")
     
     # Access control: sales can only view their own
-    if current_user['role'] == 'sales' and query['sales_poc_user_id'] != current_user['id']:
+    if current_user['role'] == 'sales' and query['exceed_poc_user_id'] != current_user['id']:
         raise HTTPException(status_code=403, detail="Unauthorized")
     
-    # Enrich with sales POC name
-    user = await db.users.find_one({'_id': ObjectId(query['sales_poc_user_id'])})
-    query['sales_poc_name'] = user['name'] if user else 'Unknown'
+    # Enrich with exceed POC name
+    user = await db.users.find_one({'_id': ObjectId(query['exceed_poc_user_id'])})
+    query['exceed_poc_name'] = user['name'] if user else 'Unknown'
     
     return QueryResponse(**serialize_doc(query))
 
 @api_router.post("/queries", response_model=QueryResponse)
 async def create_query(query_data: QueryCreate, current_user: dict = Depends(get_current_user)):
+    # Check for duplicate client/brand name
+    if query_data.client_brand_name:
+        existing = await db.queries.find_one({
+            'client_brand_name': {'$regex': f'^{query_data.client_brand_name}$', '$options': 'i'}
+        })
+        if existing:
+            # Get the POC name for the existing query
+            existing_user = await db.users.find_one({'_id': ObjectId(existing['exceed_poc_user_id'])})
+            existing_poc_name = existing_user['name'] if existing_user else 'Unknown'
+            raise HTTPException(
+                status_code=409, 
+                detail=f"A query for '{query_data.client_brand_name}' already exists with {existing_poc_name}"
+            )
+    
     query_dict = query_data.dict()
-    query_dict['sales_poc_user_id'] = current_user['id']
+    query_dict['exceed_poc_user_id'] = current_user['id']
     query_dict['status'] = 'new'
     query_dict['created_at'] = datetime.utcnow()
     query_dict['updated_at'] = datetime.utcnow()
@@ -376,8 +420,8 @@ async def create_query(query_data: QueryCreate, current_user: dict = Depends(get
     result = await db.queries.insert_one(query_dict)
     query = await db.queries.find_one({'_id': result.inserted_id})
     
-    # Enrich with sales POC name
-    query['sales_poc_name'] = current_user['name']
+    # Enrich with exceed POC name
+    query['exceed_poc_name'] = current_user['name']
     
     return QueryResponse(**serialize_doc(query))
 
@@ -388,7 +432,7 @@ async def update_query(query_id: str, query_data: QueryUpdate, current_user: dic
         raise HTTPException(status_code=404, detail="Query not found")
     
     # Access control: sales can only update their own
-    if current_user['role'] == 'sales' and query['sales_poc_user_id'] != current_user['id']:
+    if current_user['role'] == 'sales' and query['exceed_poc_user_id'] != current_user['id']:
         raise HTTPException(status_code=403, detail="Unauthorized")
     
     update_dict = {k: v for k, v in query_data.dict().items() if v is not None}
@@ -397,6 +441,11 @@ async def update_query(query_id: str, query_data: QueryUpdate, current_user: dic
     
     update_dict['updated_at'] = datetime.utcnow()
     
+    # If status is changing to closed_lost, set closed_lost_date
+    if 'status' in update_dict and update_dict['status'] == 'closed_lost':
+        if query.get('status') != 'closed_lost':  # Only set date if transitioning to closed_lost
+            update_dict['closed_lost_date'] = datetime.utcnow()
+    
     await db.queries.update_one(
         {'_id': ObjectId(query_id)},
         {'$set': update_dict}
@@ -404,9 +453,9 @@ async def update_query(query_id: str, query_data: QueryUpdate, current_user: dic
     
     updated_query = await db.queries.find_one({'_id': ObjectId(query_id)})
     
-    # Enrich with sales POC name
-    user = await db.users.find_one({'_id': ObjectId(updated_query['sales_poc_user_id'])})
-    updated_query['sales_poc_name'] = user['name'] if user else 'Unknown'
+    # Enrich with exceed POC name
+    user = await db.users.find_one({'_id': ObjectId(updated_query['exceed_poc_user_id'])})
+    updated_query['exceed_poc_name'] = user['name'] if user else 'Unknown'
     
     return QueryResponse(**serialize_doc(updated_query))
 

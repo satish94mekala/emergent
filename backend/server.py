@@ -403,13 +403,25 @@ async def get_query(query_id: str, current_user: dict = Depends(get_current_user
     if not query:
         raise HTTPException(status_code=404, detail="Query not found")
     
+    # Handle backward compatibility
+    poc_user_id = query.get('exceed_poc_user_id') or query.get('sales_poc_user_id')
+    
     # Access control: sales can only view their own
-    if current_user['role'] == 'sales' and query['exceed_poc_user_id'] != current_user['id']:
+    if current_user['role'] == 'sales' and poc_user_id != current_user['id']:
         raise HTTPException(status_code=403, detail="Unauthorized")
     
-    # Enrich with exceed POC name
-    user = await db.users.find_one({'_id': ObjectId(query['exceed_poc_user_id'])})
-    query['exceed_poc_name'] = user['name'] if user else 'Unknown'
+    # Enrich with exceed POC name and set defaults for new fields
+    if poc_user_id:
+        user = await db.users.find_one({'_id': ObjectId(poc_user_id)})
+        query['exceed_poc_name'] = user['name'] if user else 'Unknown'
+        query['exceed_poc_user_id'] = poc_user_id
+    
+    query.setdefault('client_brand_name', query.get('brand_name', ''))
+    query.setdefault('client_poc', query.get('poc_name', ''))
+    query.setdefault('client_phone', query.get('poc_contact', ''))
+    query.setdefault('client_email', '')
+    query.setdefault('category', '')
+    query.setdefault('deliverables', '')
     
     return QueryResponse(**serialize_doc(query))
 

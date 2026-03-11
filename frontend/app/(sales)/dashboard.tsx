@@ -6,8 +6,10 @@ import {
   ScrollView,
   ActivityIndicator,
   RefreshControl,
+  TouchableOpacity,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 import api from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 
@@ -16,10 +18,12 @@ interface Stats {
   ongoing: number;
   closed_won: number;
   closed_lost: number;
+  follow_up: number;
 }
 
 export default function SalesDashboard() {
   const { user } = useAuth();
+  const router = useRouter();
   const [stats, setStats] = useState<Stats | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -67,25 +71,45 @@ export default function SalesDashboard() {
         </View>
 
         <View style={styles.statsContainer}>
-          <View style={[styles.statCard, { backgroundColor: '#E3F2FD' }]}>
+          <TouchableOpacity
+            style={[styles.statCard, { backgroundColor: '#E3F2FD' }]}
+            onPress={() => router.push('/(sales)/queries?status=new')}
+          >
             <Text style={styles.statNumber}>{stats?.new || 0}</Text>
             <Text style={styles.statLabel}>New</Text>
-          </View>
+          </TouchableOpacity>
 
-          <View style={[styles.statCard, { backgroundColor: '#FFF3E0' }]}>
+          <TouchableOpacity
+            style={[styles.statCard, { backgroundColor: '#FFF3E0' }]}
+            onPress={() => router.push('/(sales)/queries?status=ongoing')}
+          >
             <Text style={styles.statNumber}>{stats?.ongoing || 0}</Text>
             <Text style={styles.statLabel}>Ongoing</Text>
-          </View>
+          </TouchableOpacity>
 
-          <View style={[styles.statCard, { backgroundColor: '#E8F5E9' }]}>
+          <TouchableOpacity
+            style={[styles.statCard, { backgroundColor: '#E8F5E9' }]}
+            onPress={() => router.push('/(sales)/queries?status=closed_won')}
+          >
             <Text style={styles.statNumber}>{stats?.closed_won || 0}</Text>
             <Text style={styles.statLabel}>Closed Won</Text>
-          </View>
+          </TouchableOpacity>
 
-          <View style={[styles.statCard, { backgroundColor: '#FFEBEE' }]}>
+          <TouchableOpacity
+            style={[styles.statCard, { backgroundColor: '#FFEBEE' }]}
+            onPress={() => router.push('/(sales)/queries?status=closed_lost')}
+          >
             <Text style={styles.statNumber}>{stats?.closed_lost || 0}</Text>
             <Text style={styles.statLabel}>Closed Lost</Text>
-          </View>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.statCard, { backgroundColor: '#F3E5F5' }]}
+            onPress={() => router.push('/(sales)/queries?status=follow_up')}
+          >
+            <Text style={styles.statNumber}>{stats?.follow_up || 0}</Text>
+            <Text style={styles.statLabel}>Follow Up</Text>
+          </TouchableOpacity>
         </View>
       </ScrollView>
     </SafeAreaView>

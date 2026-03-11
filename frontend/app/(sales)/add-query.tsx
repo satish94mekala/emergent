@@ -19,24 +19,37 @@ export default function AddQuery() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
-    brand_name: '',
-    poc_name: '',
-    poc_contact: '',
+    client_brand_name: '',
+    category: '',
+    client_poc: '',
+    client_phone: '',
+    client_email: '',
     talent_requested: '',
     budget: '',
     deal_type: '',
+    deliverables: '',
     notes: '',
   });
 
   const handleSubmit = async () => {
+    // Validate: either client_brand_name or category must be provided
+    if (!formData.client_brand_name && !formData.category) {
+      Alert.alert('Error', 'Please provide either Client/Brand Name or Category');
+      return;
+    }
+
     // Validate required fields
     if (
-      !formData.brand_name ||
-      !formData.poc_name ||
-      !formData.poc_contact ||
+      !formData.client_poc ||
       !formData.talent_requested
     ) {
       Alert.alert('Error', 'Please fill in all required fields');
+      return;
+    }
+
+    // Validate at least one contact method
+    if (!formData.client_phone && !formData.client_email) {
+      Alert.alert('Error', 'Please provide at least Client Phone or Client Email');
       return;
     }
 
@@ -48,12 +61,15 @@ export default function AddQuery() {
           text: 'OK',
           onPress: () => {
             setFormData({
-              brand_name: '',
-              poc_name: '',
-              poc_contact: '',
+              client_brand_name: '',
+              category: '',
+              client_poc: '',
+              client_phone: '',
+              client_email: '',
               talent_requested: '',
               budget: '',
               deal_type: '',
+              deliverables: '',
               notes: '',
             });
             router.push('/(sales)/queries');
@@ -61,7 +77,8 @@ export default function AddQuery() {
         },
       ]);
     } catch (error: any) {
-      Alert.alert('Error', error.response?.data?.detail || 'Failed to create query');
+      const message = error.response?.data?.detail || 'Failed to create query';
+      Alert.alert('Error', message);
     } finally {
       setLoading(false);
     }
@@ -76,34 +93,45 @@ export default function AddQuery() {
         <ScrollView contentContainerStyle={styles.scrollContent}>
           <View style={styles.header}>
             <Text style={styles.headerTitle}>Add New Query</Text>
-            <Text style={styles.headerSubtitle}>Fill in the minimum details</Text>
+            <Text style={styles.headerSubtitle}>Fill in the required details</Text>
           </View>
 
           <View style={styles.form}>
             <View style={styles.fieldContainer}>
-              <Text style={styles.label}>
-                Brand Name <Text style={styles.required}>*</Text>
-              </Text>
+              <Text style={styles.label}>Client/Brand Name</Text>
               <TextInput
                 style={styles.input}
-                value={formData.brand_name}
+                value={formData.client_brand_name}
                 onChangeText={(text) =>
-                  setFormData({ ...formData, brand_name: text })
+                  setFormData({ ...formData, client_brand_name: text })
                 }
-                placeholder="Enter brand name"
+                placeholder="Enter client or brand name"
+                editable={!loading}
+              />
+            </View>
+
+            <View style={styles.fieldContainer}>
+              <Text style={styles.label}>Category (if no brand name)</Text>
+              <TextInput
+                style={styles.input}
+                value={formData.category}
+                onChangeText={(text) =>
+                  setFormData({ ...formData, category: text })
+                }
+                placeholder="e.g., Entertainment, Sports, Fashion"
                 editable={!loading}
               />
             </View>
 
             <View style={styles.fieldContainer}>
               <Text style={styles.label}>
-                POC Name <Text style={styles.required}>*</Text>
+                Client POC <Text style={styles.required}>*</Text>
               </Text>
               <TextInput
                 style={styles.input}
-                value={formData.poc_name}
+                value={formData.client_poc}
                 onChangeText={(text) =>
-                  setFormData({ ...formData, poc_name: text })
+                  setFormData({ ...formData, client_poc: text })
                 }
                 placeholder="Point of contact name"
                 editable={!loading}
@@ -111,16 +139,28 @@ export default function AddQuery() {
             </View>
 
             <View style={styles.fieldContainer}>
-              <Text style={styles.label}>
-                POC Contact <Text style={styles.required}>*</Text>
-              </Text>
+              <Text style={styles.label}>Client Phone Number</Text>
               <TextInput
                 style={styles.input}
-                value={formData.poc_contact}
+                value={formData.client_phone}
                 onChangeText={(text) =>
-                  setFormData({ ...formData, poc_contact: text })
+                  setFormData({ ...formData, client_phone: text })
                 }
-                placeholder="Phone or email"
+                placeholder="Phone number"
+                keyboardType="phone-pad"
+                editable={!loading}
+              />
+            </View>
+
+            <View style={styles.fieldContainer}>
+              <Text style={styles.label}>Client Email</Text>
+              <TextInput
+                style={styles.input}
+                value={formData.client_email}
+                onChangeText={(text) =>
+                  setFormData({ ...formData, client_email: text })
+                }
+                placeholder="Email address"
                 keyboardType="email-address"
                 autoCapitalize="none"
                 editable={!loading}
@@ -164,6 +204,22 @@ export default function AddQuery() {
                   setFormData({ ...formData, deal_type: text })
                 }
                 placeholder="e.g., Digital Post, Campaign, Event"
+                editable={!loading}
+              />
+            </View>
+
+            <View style={styles.fieldContainer}>
+              <Text style={styles.label}>Deliverables (Optional)</Text>
+              <TextInput
+                style={[styles.input, styles.textArea]}
+                value={formData.deliverables}
+                onChangeText={(text) =>
+                  setFormData({ ...formData, deliverables: text })
+                }
+                placeholder="What needs to be delivered?"
+                multiline
+                numberOfLines={3}
+                textAlignVertical="top"
                 editable={!loading}
               />
             </View>
@@ -251,16 +307,6 @@ const styles = StyleSheet.create({
   },
   textArea: {
     minHeight: 100,
-  },
-  pickerContainer: {
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#e0e0e0',
-    overflow: 'hidden',
-  },
-  picker: {
-    height: 50,
   },
   submitButton: {
     backgroundColor: '#007AFF',

@@ -14,7 +14,6 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Picker } from '@react-native-picker/picker';
 import api from '../../utils/api';
 
 export default function UserForm() {
@@ -23,6 +22,8 @@ export default function UserForm() {
   const isEdit = !!id;
   
   const [loading, setLoading] = useState(false);
+  const [showRolePicker, setShowRolePicker] = useState(false);
+  const [showStatusPicker, setShowStatusPicker] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -156,32 +157,122 @@ export default function UserForm() {
               <Text style={styles.label}>
                 Role <Text style={styles.required}>*</Text>
               </Text>
-              <View style={styles.pickerContainer}>
-                <Picker
-                  selectedValue={formData.role}
-                  onValueChange={(value) => setFormData({ ...formData, role: value })}
-                  enabled={!loading}
-                  style={styles.picker}
-                >
-                  <Picker.Item label="Sales" value="sales" />
-                  <Picker.Item label="Admin" value="admin" />
-                </Picker>
-              </View>
+              <TouchableOpacity
+                style={styles.selector}
+                onPress={() => setShowRolePicker(!showRolePicker)}
+              >
+                <Text style={styles.selectorText}>
+                  {formData.role === 'admin' ? 'Admin' : 'Sales'}
+                </Text>
+                <Ionicons
+                  name={showRolePicker ? 'chevron-up' : 'chevron-down'}
+                  size={20}
+                  color="#666"
+                />
+              </TouchableOpacity>
+              
+              {showRolePicker && (
+                <View style={styles.pickerList}>
+                  <TouchableOpacity
+                    style={[
+                      styles.pickerItem,
+                      formData.role === 'sales' && styles.pickerItemSelected,
+                    ]}
+                    onPress={() => {
+                      setFormData({ ...formData, role: 'sales' });
+                      setShowRolePicker(false);
+                    }}
+                  >
+                    <Text
+                      style={[
+                        styles.pickerItemText,
+                        formData.role === 'sales' && styles.pickerItemTextSelected,
+                      ]}
+                    >
+                      Sales
+                    </Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[
+                      styles.pickerItem,
+                      formData.role === 'admin' && styles.pickerItemSelected,
+                    ]}
+                    onPress={() => {
+                      setFormData({ ...formData, role: 'admin' });
+                      setShowRolePicker(false);
+                    }}
+                  >
+                    <Text
+                      style={[
+                        styles.pickerItemText,
+                        formData.role === 'admin' && styles.pickerItemTextSelected,
+                      ]}
+                    >
+                      Admin
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              )}
             </View>
 
             <View style={styles.fieldContainer}>
               <Text style={styles.label}>Status</Text>
-              <View style={styles.pickerContainer}>
-                <Picker
-                  selectedValue={formData.active}
-                  onValueChange={(value) => setFormData({ ...formData, active: value })}
-                  enabled={!loading}
-                  style={styles.picker}
-                >
-                  <Picker.Item label="Active" value={true} />
-                  <Picker.Item label="Inactive" value={false} />
-                </Picker>
-              </View>
+              <TouchableOpacity
+                style={styles.selector}
+                onPress={() => setShowStatusPicker(!showStatusPicker)}
+              >
+                <Text style={styles.selectorText}>
+                  {formData.active ? 'Active' : 'Inactive'}
+                </Text>
+                <Ionicons
+                  name={showStatusPicker ? 'chevron-up' : 'chevron-down'}
+                  size={20}
+                  color="#666"
+                />
+              </TouchableOpacity>
+              
+              {showStatusPicker && (
+                <View style={styles.pickerList}>
+                  <TouchableOpacity
+                    style={[
+                      styles.pickerItem,
+                      formData.active === true && styles.pickerItemSelected,
+                    ]}
+                    onPress={() => {
+                      setFormData({ ...formData, active: true });
+                      setShowStatusPicker(false);
+                    }}
+                  >
+                    <Text
+                      style={[
+                        styles.pickerItemText,
+                        formData.active === true && styles.pickerItemTextSelected,
+                      ]}
+                    >
+                      Active
+                    </Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[
+                      styles.pickerItem,
+                      formData.active === false && styles.pickerItemSelected,
+                    ]}
+                    onPress={() => {
+                      setFormData({ ...formData, active: false });
+                      setShowStatusPicker(false);
+                    }}
+                  >
+                    <Text
+                      style={[
+                        styles.pickerItemText,
+                        formData.active === false && styles.pickerItemTextSelected,
+                      ]}
+                    >
+                      Inactive
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              )}
             </View>
 
             <TouchableOpacity
@@ -260,6 +351,45 @@ const styles = StyleSheet.create({
     fontSize: 16,
     borderWidth: 1,
     borderColor: '#e0e0e0',
+  },
+  selector: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: '#e0e0e0',
+  },
+  selectorText: {
+    fontSize: 16,
+    color: '#1a1a1a',
+    flex: 1,
+  },
+  pickerList: {
+    marginTop: 8,
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#e0e0e0',
+    overflow: 'hidden',
+  },
+  pickerItem: {
+    padding: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f5f5f5',
+  },
+  pickerItemSelected: {
+    backgroundColor: '#E3F2FD',
+  },
+  pickerItemText: {
+    fontSize: 16,
+    color: '#1a1a1a',
+  },
+  pickerItemTextSelected: {
+    color: '#007AFF',
+    fontWeight: '600',
   },
   pickerContainer: {
     backgroundColor: '#fff',

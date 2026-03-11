@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import {
   View,
   Text,
@@ -7,6 +7,8 @@ import {
   ActivityIndicator,
   RefreshControl,
   TouchableOpacity,
+  TextInput,
+  FlatList,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -38,6 +40,7 @@ export default function AdminDashboard() {
   const [showPocPicker, setShowPocPicker] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [pocSearchText, setPocSearchText] = useState('');
 
   useEffect(() => {
     loadData();
@@ -85,6 +88,16 @@ export default function AdminDashboard() {
     loadData();
   };
 
+  const filteredSalesUsers = useMemo(() => {
+    if (!pocSearchText.trim()) return salesUsers;
+    const search = pocSearchText.toLowerCase();
+    return salesUsers.filter(
+      (u) =>
+        u.name.toLowerCase().includes(search) ||
+        u.email.toLowerCase().includes(search)
+    );
+  }, [salesUsers, pocSearchText]);
+
   if (loading) {
     return (
       <SafeAreaView style={styles.container}>
@@ -110,7 +123,10 @@ export default function AdminDashboard() {
           <Text style={styles.filterLabel}>Filter by Exceed POC</Text>
           <TouchableOpacity
             style={styles.pocSelector}
-            onPress={() => setShowPocPicker(!showPocPicker)}
+            onPress={() => {
+              setShowPocPicker(!showPocPicker);
+              setPocSearchText('');
+            }}
           >
             <Text style={styles.pocSelectorText}>
               {selectedSalesPoc
@@ -126,47 +142,78 @@ export default function AdminDashboard() {
           
           {showPocPicker && (
             <View style={styles.pocPickerList}>
-              <TouchableOpacity
-                style={[
-                  styles.pocItem,
-                  selectedSalesPoc === '' && styles.pocItemSelected,
-                ]}
-                onPress={() => {
-                  setSelectedSalesPoc('');
-                  setShowPocPicker(false);
-                }}
+              <View style={styles.searchInputContainer}>
+                <Ionicons name="search" size={18} color="#999" />
+                <TextInput
+                  style={styles.searchInput}
+                  placeholder="Search by name or email..."
+                  placeholderTextColor="#999"
+                  value={pocSearchText}
+                  onChangeText={setPocSearchText}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                />
+                {pocSearchText.length > 0 && (
+                  <TouchableOpacity onPress={() => setPocSearchText('')}>
+                    <Ionicons name="close-circle" size={18} color="#999" />
+                  </TouchableOpacity>
+                )}
+              </View>
+              <ScrollView
+                style={styles.pocScrollList}
+                nestedScrollEnabled={true}
+                keyboardShouldPersistTaps="handled"
               >
-                <Text
-                  style={[
-                    styles.pocItemText,
-                    selectedSalesPoc === '' && styles.pocItemTextSelected,
-                  ]}
-                >
-                  All Exceed POCs
-                </Text>
-              </TouchableOpacity>
-              {salesUsers.map((u) => (
                 <TouchableOpacity
-                  key={u.id}
                   style={[
                     styles.pocItem,
-                    selectedSalesPoc === u.id && styles.pocItemSelected,
+                    selectedSalesPoc === '' && styles.pocItemSelected,
                   ]}
                   onPress={() => {
-                    setSelectedSalesPoc(u.id);
+                    setSelectedSalesPoc('');
                     setShowPocPicker(false);
+                    setPocSearchText('');
                   }}
                 >
                   <Text
                     style={[
                       styles.pocItemText,
-                      selectedSalesPoc === u.id && styles.pocItemTextSelected,
+                      selectedSalesPoc === '' && styles.pocItemTextSelected,
                     ]}
                   >
-                    {u.name}
+                    All Exceed POCs
                   </Text>
                 </TouchableOpacity>
-              ))}
+                {filteredSalesUsers.map((u) => (
+                  <TouchableOpacity
+                    key={u.id}
+                    style={[
+                      styles.pocItem,
+                      selectedSalesPoc === u.id && styles.pocItemSelected,
+                    ]}
+                    onPress={() => {
+                      setSelectedSalesPoc(u.id);
+                      setShowPocPicker(false);
+                      setPocSearchText('');
+                    }}
+                  >
+                    <Text
+                      style={[
+                        styles.pocItemText,
+                        selectedSalesPoc === u.id && styles.pocItemTextSelected,
+                      ]}
+                    >
+                      {u.name}
+                    </Text>
+                    <Text style={styles.pocItemEmail}>{u.email}</Text>
+                  </TouchableOpacity>
+                ))}
+                {filteredSalesUsers.length === 0 && pocSearchText.length > 0 && (
+                  <View style={styles.noResultsContainer}>
+                    <Text style={styles.noResultsText}>No matching POCs found</Text>
+                  </View>
+                )}
+              </ScrollView>
             </View>
           )}
         </View>
@@ -271,10 +318,29 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     borderWidth: 1,
     borderColor: '#e0e0e0',
-    maxHeight: 200,
+    overflow: 'hidden',
+  },
+  searchInputContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: '#e0e0e0',
+    backgroundColor: '#f9f9f9',
+    gap: 8,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 14,
+    color: '#1a1a1a',
+    padding: 0,
+  },
+  pocScrollList: {
+    maxHeight: 250,
   },
   pocItem: {
-    padding: 16,
+    padding: 14,
     borderBottomWidth: 1,
     borderBottomColor: '#f5f5f5',
   },
@@ -285,9 +351,22 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#1a1a1a',
   },
+  pocItemEmail: {
+    fontSize: 12,
+    color: '#999',
+    marginTop: 2,
+  },
   pocItemTextSelected: {
     color: '#007AFF',
     fontWeight: '600',
+  },
+  noResultsContainer: {
+    padding: 20,
+    alignItems: 'center',
+  },
+  noResultsText: {
+    fontSize: 14,
+    color: '#999',
   },
   statsContainer: {
     flexDirection: 'row',

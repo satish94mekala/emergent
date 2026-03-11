@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import {
   View,
   Text,
@@ -7,6 +7,8 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   RefreshControl,
+  TextInput,
+  ScrollView,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
@@ -39,6 +41,16 @@ export default function AdminQueriesList() {
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
   const [salesPocFilter, setSalesPocFilter] = useState<string>('');
   const [showPocPicker, setShowPocPicker] = useState(false);
+  const [pocSearchText, setPocSearchText] = useState('');
+
+  const filteredSalesUsers = useMemo(() => {
+    if (!pocSearchText.trim()) return salesUsers;
+    const search = pocSearchText.toLowerCase();
+    return salesUsers.filter(
+      (u) =>
+        u.name.toLowerCase().includes(search)
+    );
+  }, [salesUsers, pocSearchText]);
 
   // Set status filter from URL params
   useEffect(() => {
@@ -161,7 +173,10 @@ export default function AdminQueriesList() {
           <Text style={styles.filterLabel}>Exceed POC</Text>
           <TouchableOpacity
             style={styles.pocSelector}
-            onPress={() => setShowPocPicker(!showPocPicker)}
+            onPress={() => {
+              setShowPocPicker(!showPocPicker);
+              setPocSearchText('');
+            }}
           >
             <Text style={styles.pocSelectorText}>
               {salesPocFilter
@@ -177,47 +192,77 @@ export default function AdminQueriesList() {
           
           {showPocPicker && (
             <View style={styles.pocPickerList}>
-              <TouchableOpacity
-                style={[
-                  styles.pocItem,
-                  salesPocFilter === '' && styles.pocItemSelected,
-                ]}
-                onPress={() => {
-                  setSalesPocFilter('');
-                  setShowPocPicker(false);
-                }}
+              <View style={styles.searchInputContainer}>
+                <Ionicons name="search" size={18} color="#999" />
+                <TextInput
+                  style={styles.searchInput}
+                  placeholder="Search by name..."
+                  placeholderTextColor="#999"
+                  value={pocSearchText}
+                  onChangeText={setPocSearchText}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                />
+                {pocSearchText.length > 0 && (
+                  <TouchableOpacity onPress={() => setPocSearchText('')}>
+                    <Ionicons name="close-circle" size={18} color="#999" />
+                  </TouchableOpacity>
+                )}
+              </View>
+              <ScrollView
+                style={styles.pocScrollList}
+                nestedScrollEnabled={true}
+                keyboardShouldPersistTaps="handled"
               >
-                <Text
-                  style={[
-                    styles.pocItemText,
-                    salesPocFilter === '' && styles.pocItemTextSelected,
-                  ]}
-                >
-                  All
-                </Text>
-              </TouchableOpacity>
-              {salesUsers.map((u) => (
                 <TouchableOpacity
-                  key={u.id}
                   style={[
                     styles.pocItem,
-                    salesPocFilter === u.id && styles.pocItemSelected,
+                    salesPocFilter === '' && styles.pocItemSelected,
                   ]}
                   onPress={() => {
-                    setSalesPocFilter(u.id);
+                    setSalesPocFilter('');
                     setShowPocPicker(false);
+                    setPocSearchText('');
                   }}
                 >
                   <Text
                     style={[
                       styles.pocItemText,
-                      salesPocFilter === u.id && styles.pocItemTextSelected,
+                      salesPocFilter === '' && styles.pocItemTextSelected,
                     ]}
                   >
-                    {u.name}
+                    All
                   </Text>
                 </TouchableOpacity>
-              ))}
+                {filteredSalesUsers.map((u) => (
+                  <TouchableOpacity
+                    key={u.id}
+                    style={[
+                      styles.pocItem,
+                      salesPocFilter === u.id && styles.pocItemSelected,
+                    ]}
+                    onPress={() => {
+                      setSalesPocFilter(u.id);
+                      setShowPocPicker(false);
+                      setPocSearchText('');
+                    }}
+                  >
+                    <Text
+                      style={[
+                        styles.pocItemText,
+                        salesPocFilter === u.id && styles.pocItemTextSelected,
+                      ]}
+                    >
+                      {u.name}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+                {filteredSalesUsers.length === 0 && pocSearchText.length > 0 && (
+                  <View style={styles.noResultsContainer}>
+                    <Text style={styles.noResultsText}>No matching POCs found</Text>
+                  </View>
+                )}
+              </ScrollView>
             </View>
           )}
         </View>
@@ -332,7 +377,26 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     borderWidth: 1,
     borderColor: '#e0e0e0',
-    maxHeight: 200,
+    overflow: 'hidden',
+  },
+  searchInputContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: '#e0e0e0',
+    backgroundColor: '#f9f9f9',
+    gap: 8,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 14,
+    color: '#1a1a1a',
+    padding: 0,
+  },
+  pocScrollList: {
+    maxHeight: 220,
   },
   pocItem: {
     padding: 12,
@@ -349,6 +413,14 @@ const styles = StyleSheet.create({
   pocItemTextSelected: {
     color: '#007AFF',
     fontWeight: '600',
+  },
+  noResultsContainer: {
+    padding: 16,
+    alignItems: 'center',
+  },
+  noResultsText: {
+    fontSize: 14,
+    color: '#999',
   },
   statusFilterContainer: {
     flexDirection: 'row',

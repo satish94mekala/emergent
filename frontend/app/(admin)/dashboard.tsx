@@ -9,7 +9,8 @@ import {
   TouchableOpacity,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
+import { useIsFocused } from '@react-navigation/native';
 import api from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import { Ionicons } from '@expo/vector-icons';
@@ -31,6 +32,7 @@ interface User {
 export default function AdminDashboard() {
   const { user } = useAuth();
   const router = useRouter();
+  const isFocused = useIsFocused();
   const [stats, setStats] = useState<Stats | null>(null);
   const [salesUsers, setSalesUsers] = useState<User[]>([]);
   const [selectedSalesPoc, setSelectedSalesPoc] = useState<string>('');
@@ -38,11 +40,11 @@ export default function AdminDashboard() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  useFocusEffect(
-    React.useCallback(() => {
+  useEffect(() => {
+    if (isFocused) {
       loadData();
-    }, [])
-  );
+    }
+  }, [isFocused]);
 
   useEffect(() => {
     if (!loading) {

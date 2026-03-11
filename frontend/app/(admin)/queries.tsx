@@ -9,9 +9,8 @@ import {
   RefreshControl,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Picker } from '@react-native-picker/picker';
 import api from '../../utils/api';
 
 interface Query {
@@ -31,12 +30,21 @@ interface User {
 
 export default function AdminQueriesList() {
   const router = useRouter();
+  const params = useLocalSearchParams();
   const [queries, setQueries] = useState<Query[]>([]);
   const [salesUsers, setSalesUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
   const [salesPocFilter, setSalesPocFilter] = useState<string>('');
+  const [showPocPicker, setShowPocPicker] = useState(false);
+
+  // Set status filter from URL params
+  useEffect(() => {
+    if (params.status && typeof params.status === 'string') {
+      setStatusFilter(params.status);
+    }
+  }, [params.status]);
 
   useEffect(() => {
     loadSalesUsers();
@@ -146,18 +154,67 @@ export default function AdminQueriesList() {
       <View style={styles.filtersSection}>
         <View style={styles.salesPocFilterContainer}>
           <Text style={styles.filterLabel}>Sales POC</Text>
-          <View style={styles.pickerContainer}>
-            <Picker
-              selectedValue={salesPocFilter}
-              onValueChange={(value) => setSalesPocFilter(value)}
-              style={styles.picker}
-            >
-              <Picker.Item label="All" value="" />
+          <TouchableOpacity
+            style={styles.pocSelector}
+            onPress={() => setShowPocPicker(!showPocPicker)}
+          >
+            <Text style={styles.pocSelectorText}>
+              {salesPocFilter
+                ? salesUsers.find((u) => u.id === salesPocFilter)?.name || 'All'
+                : 'All'}
+            </Text>
+            <Ionicons
+              name={showPocPicker ? 'chevron-up' : 'chevron-down'}
+              size={20}
+              color="#666"
+            />
+          </TouchableOpacity>
+          
+          {showPocPicker && (
+            <View style={styles.pocPickerList}>
+              <TouchableOpacity
+                style={[
+                  styles.pocItem,
+                  salesPocFilter === '' && styles.pocItemSelected,
+                ]}
+                onPress={() => {
+                  setSalesPocFilter('');
+                  setShowPocPicker(false);
+                }}
+              >
+                <Text
+                  style={[
+                    styles.pocItemText,
+                    salesPocFilter === '' && styles.pocItemTextSelected,
+                  ]}
+                >
+                  All
+                </Text>
+              </TouchableOpacity>
               {salesUsers.map((u) => (
-                <Picker.Item key={u.id} label={u.name} value={u.id} />
+                <TouchableOpacity
+                  key={u.id}
+                  style={[
+                    styles.pocItem,
+                    salesPocFilter === u.id && styles.pocItemSelected,
+                  ]}
+                  onPress={() => {
+                    setSalesPocFilter(u.id);
+                    setShowPocPicker(false);
+                  }}
+                >
+                  <Text
+                    style={[
+                      styles.pocItemText,
+                      salesPocFilter === u.id && styles.pocItemTextSelected,
+                    ]}
+                  >
+                    {u.name}
+                  </Text>
+                </TouchableOpacity>
               ))}
-            </Picker>
-          </View>
+            </View>
+          )}
         </View>
 
         <View style={styles.statusFilterContainer}>
@@ -248,6 +305,45 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#666',
     marginBottom: 8,
+  },
+  pocSelector: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: '#f5f5f5',
+    borderRadius: 8,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#e0e0e0',
+  },
+  pocSelectorText: {
+    fontSize: 14,
+    color: '#1a1a1a',
+    flex: 1,
+  },
+  pocPickerList: {
+    marginTop: 8,
+    backgroundColor: '#fff',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#e0e0e0',
+    maxHeight: 200,
+  },
+  pocItem: {
+    padding: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f5f5f5',
+  },
+  pocItemSelected: {
+    backgroundColor: '#E3F2FD',
+  },
+  pocItemText: {
+    fontSize: 14,
+    color: '#1a1a1a',
+  },
+  pocItemTextSelected: {
+    color: '#007AFF',
+    fontWeight: '600',
   },
   pickerContainer: {
     backgroundColor: '#f5f5f5',

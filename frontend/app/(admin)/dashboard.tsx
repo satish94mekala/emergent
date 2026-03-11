@@ -9,10 +9,10 @@ import {
   TouchableOpacity,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Picker } from '@react-native-picker/picker';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useRouter } from 'expo-router';
 import api from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
+import { Ionicons } from '@expo/vector-icons';
 
 interface Stats {
   new: number;
@@ -30,9 +30,11 @@ interface User {
 
 export default function AdminDashboard() {
   const { user } = useAuth();
+  const router = useRouter();
   const [stats, setStats] = useState<Stats | null>(null);
   const [salesUsers, setSalesUsers] = useState<User[]>([]);
   const [selectedSalesPoc, setSelectedSalesPoc] = useState<string>('');
+  const [showPocPicker, setShowPocPicker] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -107,40 +109,101 @@ export default function AdminDashboard() {
 
         <View style={styles.filterCard}>
           <Text style={styles.filterLabel}>Filter by Sales POC</Text>
-          <View style={styles.pickerContainer}>
-            <Picker
-              selectedValue={selectedSalesPoc}
-              onValueChange={(value) => setSelectedSalesPoc(value)}
-              style={styles.picker}
-            >
-              <Picker.Item label="All Sales POCs" value="" />
+          <TouchableOpacity
+            style={styles.pocSelector}
+            onPress={() => setShowPocPicker(!showPocPicker)}
+          >
+            <Text style={styles.pocSelectorText}>
+              {selectedSalesPoc
+                ? salesUsers.find((u) => u.id === selectedSalesPoc)?.name || 'All Sales POCs'
+                : 'All Sales POCs'}
+            </Text>
+            <Ionicons
+              name={showPocPicker ? 'chevron-up' : 'chevron-down'}
+              size={20}
+              color="#666"
+            />
+          </TouchableOpacity>
+          
+          {showPocPicker && (
+            <View style={styles.pocPickerList}>
+              <TouchableOpacity
+                style={[
+                  styles.pocItem,
+                  selectedSalesPoc === '' && styles.pocItemSelected,
+                ]}
+                onPress={() => {
+                  setSelectedSalesPoc('');
+                  setShowPocPicker(false);
+                }}
+              >
+                <Text
+                  style={[
+                    styles.pocItemText,
+                    selectedSalesPoc === '' && styles.pocItemTextSelected,
+                  ]}
+                >
+                  All Sales POCs
+                </Text>
+              </TouchableOpacity>
               {salesUsers.map((u) => (
-                <Picker.Item key={u.id} label={u.name} value={u.id} />
+                <TouchableOpacity
+                  key={u.id}
+                  style={[
+                    styles.pocItem,
+                    selectedSalesPoc === u.id && styles.pocItemSelected,
+                  ]}
+                  onPress={() => {
+                    setSelectedSalesPoc(u.id);
+                    setShowPocPicker(false);
+                  }}
+                >
+                  <Text
+                    style={[
+                      styles.pocItemText,
+                      selectedSalesPoc === u.id && styles.pocItemTextSelected,
+                    ]}
+                  >
+                    {u.name}
+                  </Text>
+                </TouchableOpacity>
               ))}
-            </Picker>
-          </View>
+            </View>
+          )}
         </View>
 
         <View style={styles.statsContainer}>
-          <View style={[styles.statCard, { backgroundColor: '#E3F2FD' }]}>
+          <TouchableOpacity
+            style={[styles.statCard, { backgroundColor: '#E3F2FD' }]}
+            onPress={() => router.push('/(admin)/queries?status=new')}
+          >
             <Text style={styles.statNumber}>{stats?.new || 0}</Text>
             <Text style={styles.statLabel}>New</Text>
-          </View>
+          </TouchableOpacity>
 
-          <View style={[styles.statCard, { backgroundColor: '#FFF3E0' }]}>
+          <TouchableOpacity
+            style={[styles.statCard, { backgroundColor: '#FFF3E0' }]}
+            onPress={() => router.push('/(admin)/queries?status=ongoing')}
+          >
             <Text style={styles.statNumber}>{stats?.ongoing || 0}</Text>
             <Text style={styles.statLabel}>Ongoing</Text>
-          </View>
+          </TouchableOpacity>
 
-          <View style={[styles.statCard, { backgroundColor: '#E8F5E9' }]}>
+          <TouchableOpacity
+            style={[styles.statCard, { backgroundColor: '#E8F5E9' }]}
+            onPress={() => router.push('/(admin)/queries?status=closed_won')}
+          >
             <Text style={styles.statNumber}>{stats?.closed_won || 0}</Text>
             <Text style={styles.statLabel}>Closed Won</Text>
-          </View>
+          </TouchableOpacity>
 
-          <View style={[styles.statCard, { backgroundColor: '#FFEBEE' }]}>
+          <TouchableOpacity
+            style={[styles.statCard, { backgroundColor: '#FFEBEE' }]}
+            onPress={() => router.push('/(admin)/queries?status=closed_lost')}
+          >
             <Text style={styles.statNumber}>{stats?.closed_lost || 0}</Text>
             <Text style={styles.statLabel}>Closed Lost</Text>
-          </View>
+          </TouchableOpacity>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -179,6 +242,45 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#333',
     marginBottom: 8,
+  },
+  pocSelector: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: '#f5f5f5',
+    borderRadius: 8,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: '#e0e0e0',
+  },
+  pocSelectorText: {
+    fontSize: 16,
+    color: '#1a1a1a',
+    flex: 1,
+  },
+  pocPickerList: {
+    marginTop: 8,
+    backgroundColor: '#fff',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#e0e0e0',
+    maxHeight: 200,
+  },
+  pocItem: {
+    padding: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f5f5f5',
+  },
+  pocItemSelected: {
+    backgroundColor: '#E3F2FD',
+  },
+  pocItemText: {
+    fontSize: 16,
+    color: '#1a1a1a',
+  },
+  pocItemTextSelected: {
+    color: '#007AFF',
+    fontWeight: '600',
   },
   pickerContainer: {
     backgroundColor: '#f5f5f5',

@@ -361,9 +361,15 @@ async def get_queries(
     # Build query with access control
     query = {}
     if current_user['role'] == 'sales':
-        query['exceed_poc_user_id'] = current_user['id']
+        query['$or'] = [
+            {'exceed_poc_user_id': current_user['id']},
+            {'sales_poc_user_id': current_user['id']}  # Backward compatibility
+        ]
     elif exceed_poc_user_id:
-        query['exceed_poc_user_id'] = exceed_poc_user_id
+        query['$or'] = [
+            {'exceed_poc_user_id': exceed_poc_user_id},
+            {'sales_poc_user_id': exceed_poc_user_id}  # Backward compatibility
+        ]
     
     if status:
         query['status'] = status
@@ -372,10 +378,22 @@ async def get_queries(
     
     queries = await db.queries.find(query).sort('created_at', -1).to_list(1000)
     
-    # Enrich with exceed POC names
+    # Enrich with exceed POC names and handle backward compatibility
     for q in queries:
-        user = await db.users.find_one({'_id': ObjectId(q['exceed_poc_user_id'])})
-        q['exceed_poc_name'] = user['name'] if user else 'Unknown'
+        # Handle old field name
+        poc_user_id = q.get('exceed_poc_user_id') or q.get('sales_poc_user_id')
+        if poc_user_id:
+            user = await db.users.find_one({'_id': ObjectId(poc_user_id)})
+            q['exceed_poc_name'] = user['name'] if user else 'Unknown'
+            q['exceed_poc_user_id'] = poc_user_id  # Ensure new field exists
+        
+        # Set defaults for new fields if missing
+        q.setdefault('client_brand_name', q.get('brand_name', ''))
+        q.setdefault('client_poc', q.get('poc_name', ''))
+        q.setdefault('client_phone', q.get('poc_contact', ''))
+        q.setdefault('client_email', '')
+        q.setdefault('category', '')
+        q.setdefault('deliverables', '')
     
     return [QueryResponse(**serialize_doc(q)) for q in queries]
 

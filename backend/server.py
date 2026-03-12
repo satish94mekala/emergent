@@ -378,13 +378,21 @@ async def get_queries(
     
     queries = await db.queries.find(query).sort('created_at', -1).to_list(1000)
     
+    # Batch fetch all user names to avoid N+1 queries
+    user_ids = list(set(
+        q.get('exceed_poc_user_id') or q.get('sales_poc_user_id')
+        for q in queries
+        if q.get('exceed_poc_user_id') or q.get('sales_poc_user_id')
+    ))
+    users = await db.users.find({'_id': {'$in': [ObjectId(uid) for uid in user_ids if uid]}}).to_list(1000)
+    user_map = {str(u['_id']): u['name'] for u in users}
+    
     # Enrich with exceed POC names and handle backward compatibility
     for q in queries:
         # Handle old field name
         poc_user_id = q.get('exceed_poc_user_id') or q.get('sales_poc_user_id')
         if poc_user_id:
-            user = await db.users.find_one({'_id': ObjectId(poc_user_id)})
-            q['exceed_poc_name'] = user['name'] if user else 'Unknown'
+            q['exceed_poc_name'] = user_map.get(poc_user_id, 'Unknown')
             q['exceed_poc_user_id'] = poc_user_id  # Ensure new field exists
         
         # Set defaults for new fields if missing
@@ -505,10 +513,19 @@ async def export_queries_csv(admin: dict = Depends(get_admin_user)):
     # Get all queries
     queries = await db.queries.find().sort('created_at', -1).to_list(10000)
     
+    # Batch fetch all user names to avoid N+1 queries
+    user_ids = list(set(
+        q.get('exceed_poc_user_id') or q.get('sales_poc_user_id')
+        for q in queries
+        if q.get('exceed_poc_user_id') or q.get('sales_poc_user_id')
+    ))
+    users = await db.users.find({'_id': {'$in': [ObjectId(uid) for uid in user_ids if uid]}}).to_list(10000)
+    user_map = {str(u['_id']): u['name'] for u in users}
+    
     # Enrich with Exceed POC names
     for q in queries:
-        user = await db.users.find_one({'_id': ObjectId(q['exceed_poc_user_id'])})
-        q['exceed_poc_name'] = user['name'] if user else 'Unknown'
+        poc_user_id = q.get('exceed_poc_user_id') or q.get('sales_poc_user_id')
+        q['exceed_poc_name'] = user_map.get(poc_user_id, 'Unknown') if poc_user_id else 'Unknown'
     
     # Create CSV in memory
     output = io.StringIO()

@@ -28,7 +28,6 @@ export default function UserForm() {
   const [teamLeads, setTeamLeads] = useState<any[]>([]);
   const [showRolePicker, setShowRolePicker] = useState(false);
   const [showTeamPicker, setShowTeamPicker] = useState(false);
-  const [showTeamLeadPicker, setShowTeamLeadPicker] = useState(false);
   const [showStatusPicker, setShowStatusPicker] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
@@ -37,7 +36,6 @@ export default function UserForm() {
     role: 'sales',
     active: true,
     team_name: '' as string,
-    team_lead_user_id: '' as string,
   });
 
   useEffect(() => {
@@ -54,6 +52,11 @@ export default function UserForm() {
     }
   };
 
+  const getTeamLeadIdForTeam = (teamName: string): string | null => {
+    const lead = teamLeads.find((tl: any) => tl.team_name === teamName);
+    return lead ? lead.id : null;
+  };
+
   const loadUser = async () => {
     try {
       const response = await api.get('/users');
@@ -66,7 +69,6 @@ export default function UserForm() {
           role: user.role,
           active: user.active,
           team_name: user.team_name || '',
-          team_lead_user_id: user.team_lead_user_id || '',
         });
       }
     } catch (error) {
@@ -87,6 +89,9 @@ export default function UserForm() {
 
     setLoading(true);
     try {
+      // Auto-assign team lead based on team
+      const teamLeadId = formData.team_name ? getTeamLeadIdForTeam(formData.team_name) : null;
+
       if (isEdit) {
         const updateData: any = {
           name: formData.name,
@@ -94,7 +99,7 @@ export default function UserForm() {
           role: formData.role,
           active: formData.active,
           team_name: formData.team_name || null,
-          team_lead_user_id: formData.team_lead_user_id || null,
+          team_lead_user_id: teamLeadId,
         };
         await api.put(`/users/${id}`, updateData);
         Alert.alert('Success', 'User updated successfully', [
@@ -104,7 +109,7 @@ export default function UserForm() {
         await api.post('/users', {
           ...formData,
           team_name: formData.team_name || null,
-          team_lead_user_id: formData.team_lead_user_id || null,
+          team_lead_user_id: teamLeadId,
         });
         Alert.alert('Success', 'User created successfully', [
           { text: 'OK', onPress: () => router.back() },
@@ -118,7 +123,6 @@ export default function UserForm() {
   };
 
   const roleLabel = ROLES.find(r => r.value === formData.role)?.label || 'Sales';
-  const teamLeadName = teamLeads.find(tl => tl.id === formData.team_lead_user_id)?.name || 'Select Team Lead';
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -156,7 +160,7 @@ export default function UserForm() {
             {/* Role */}
             <View style={styles.fieldContainer}>
               <Text style={styles.label}>Role <Text style={styles.required}>*</Text></Text>
-              <TouchableOpacity style={styles.selector} onPress={() => { setShowRolePicker(!showRolePicker); setShowTeamPicker(false); setShowTeamLeadPicker(false); setShowStatusPicker(false); }}>
+              <TouchableOpacity style={styles.selector} onPress={() => { setShowRolePicker(!showRolePicker); setShowTeamPicker(false); setShowStatusPicker(false); }}>
                 <Text style={styles.selectorText}>{roleLabel}</Text>
                 <Ionicons name={showRolePicker ? 'chevron-up' : 'chevron-down'} size={20} color="#666" />
               </TouchableOpacity>
@@ -175,7 +179,7 @@ export default function UserForm() {
             {formData.role !== 'admin' && (
               <View style={styles.fieldContainer}>
                 <Text style={styles.label}>Team</Text>
-                <TouchableOpacity style={styles.selector} onPress={() => { setShowTeamPicker(!showTeamPicker); setShowRolePicker(false); setShowTeamLeadPicker(false); setShowStatusPicker(false); }}>
+                <TouchableOpacity style={styles.selector} onPress={() => { setShowTeamPicker(!showTeamPicker); setShowRolePicker(false); setShowStatusPicker(false); }}>
                   <Text style={styles.selectorText}>{formData.team_name || 'Select Team'}</Text>
                   <Ionicons name={showTeamPicker ? 'chevron-up' : 'chevron-down'} size={20} color="#666" />
                 </TouchableOpacity>
@@ -194,34 +198,10 @@ export default function UserForm() {
               </View>
             )}
 
-            {/* Team Lead */}
-            {formData.role !== 'admin' && (
-              <View style={styles.fieldContainer}>
-                <Text style={styles.label}>Team Lead</Text>
-                <TouchableOpacity style={styles.selector} onPress={() => { setShowTeamLeadPicker(!showTeamLeadPicker); setShowRolePicker(false); setShowTeamPicker(false); setShowStatusPicker(false); }}>
-                  <Text style={styles.selectorText}>{formData.team_lead_user_id ? teamLeadName : 'Select Team Lead'}</Text>
-                  <Ionicons name={showTeamLeadPicker ? 'chevron-up' : 'chevron-down'} size={20} color="#666" />
-                </TouchableOpacity>
-                {showTeamLeadPicker && (
-                  <View style={styles.pickerList}>
-                    <TouchableOpacity style={[styles.pickerItem, !formData.team_lead_user_id && styles.pickerItemSelected]} onPress={() => { setFormData({...formData, team_lead_user_id: ''}); setShowTeamLeadPicker(false); }}>
-                      <Text style={[styles.pickerItemText, !formData.team_lead_user_id && styles.pickerItemTextSelected]}>None</Text>
-                    </TouchableOpacity>
-                    {teamLeads.map(tl => (
-                      <TouchableOpacity key={tl.id} style={[styles.pickerItem, formData.team_lead_user_id === tl.id && styles.pickerItemSelected]} onPress={() => { setFormData({...formData, team_lead_user_id: tl.id}); setShowTeamLeadPicker(false); }}>
-                        <Text style={[styles.pickerItemText, formData.team_lead_user_id === tl.id && styles.pickerItemTextSelected]}>{tl.name}</Text>
-                        <Text style={styles.pickerSubtext}>{tl.team_name}</Text>
-                      </TouchableOpacity>
-                    ))}
-                  </View>
-                )}
-              </View>
-            )}
-
             {/* Status */}
             <View style={styles.fieldContainer}>
               <Text style={styles.label}>Status</Text>
-              <TouchableOpacity style={styles.selector} onPress={() => { setShowStatusPicker(!showStatusPicker); setShowRolePicker(false); setShowTeamPicker(false); setShowTeamLeadPicker(false); }}>
+              <TouchableOpacity style={styles.selector} onPress={() => { setShowStatusPicker(!showStatusPicker); setShowRolePicker(false); setShowTeamPicker(false); }}>
                 <Text style={styles.selectorText}>{formData.active ? 'Active' : 'Inactive'}</Text>
                 <Ionicons name={showStatusPicker ? 'chevron-up' : 'chevron-down'} size={20} color="#666" />
               </TouchableOpacity>

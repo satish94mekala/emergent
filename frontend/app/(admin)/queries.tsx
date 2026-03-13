@@ -35,52 +35,53 @@ export default function AdminQueriesList() {
   const router = useRouter();
   const params = useLocalSearchParams();
   const [queries, setQueries] = useState<Query[]>([]);
-  const [salesUsers, setSalesUsers] = useState<User[]>([]);
+  const [allUsers, setAllUsers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
   const [salesPocFilter, setSalesPocFilter] = useState<string>('');
+  const [teamFilter, setTeamFilter] = useState<string>('');
   const [showPocPicker, setShowPocPicker] = useState(false);
+  const [showTeamPicker, setShowTeamPicker] = useState(false);
   const [pocSearchText, setPocSearchText] = useState('');
 
-  const filteredSalesUsers = useMemo(() => {
-    if (!pocSearchText.trim()) return salesUsers;
-    const search = pocSearchText.toLowerCase();
-    return salesUsers.filter(
-      (u) =>
-        u.name.toLowerCase().includes(search)
-    );
-  }, [salesUsers, pocSearchText]);
+  const TEAMS = [
+    "Servicing Team", "Edgar's Team", "Mansi's Team",
+    "Dhruv Thakkar's Team", "Harshil's Team", "Dinesh's Team",
+  ];
 
-  // Set status filter from URL params
-  useEffect(() => {
-    if (params.status && typeof params.status === 'string') {
-      setStatusFilter(params.status);
+  const filteredPocUsers = useMemo(() => {
+    let users = allUsers.filter((u: any) => u.role !== 'admin');
+    if (teamFilter) {
+      users = users.filter((u: any) => u.team_name === teamFilter);
     }
-  }, [params.status]);
+    if (!pocSearchText.trim()) return users;
+    const search = pocSearchText.toLowerCase();
+    return users.filter((u: any) => u.name.toLowerCase().includes(search));
+  }, [allUsers, pocSearchText, teamFilter]);
 
   useEffect(() => {
-    loadSalesUsers();
+    loadUsers();
   }, []);
 
   useEffect(() => {
     if (!loading) {
       loadQueries();
     }
-  }, [statusFilter, salesPocFilter]);
+  }, [statusFilter, salesPocFilter, teamFilter]);
 
   useEffect(() => {
-    if (salesUsers.length > 0) {
+    if (allUsers.length > 0) {
       loadQueries();
     }
-  }, [salesUsers]);
+  }, [allUsers]);
 
-  const loadSalesUsers = async () => {
+  const loadUsers = async () => {
     try {
-      const response = await api.get('/users', { params: { role: 'sales' } });
-      setSalesUsers(response.data);
+      const response = await api.get('/users');
+      setAllUsers(response.data);
     } catch (error) {
-      console.error('Error loading sales users:', error);
+      console.error('Error loading users:', error);
     }
   };
 
@@ -88,7 +89,8 @@ export default function AdminQueriesList() {
     try {
       const params: any = {};
       if (statusFilter) params.status = statusFilter;
-      if (salesPocFilter) params.exceed_poc_user_id = salesPocFilter;
+      if (teamFilter) params.team_name = teamFilter;
+      else if (salesPocFilter) params.exceed_poc_user_id = salesPocFilter;
       
       const response = await api.get('/queries', { params });
       setQueries(response.data);
@@ -99,6 +101,13 @@ export default function AdminQueriesList() {
       setRefreshing(false);
     }
   };
+
+  // Set status filter from URL params
+  useEffect(() => {
+    if (params.status && typeof params.status === 'string') {
+      setStatusFilter(params.status);
+    }
+  }, [params.status]);
 
   const onRefresh = () => {
     setRefreshing(true);
@@ -169,6 +178,40 @@ export default function AdminQueriesList() {
       </View>
 
       <View style={styles.filtersSection}>
+        {/* Team Filter */}
+        <View style={styles.salesPocFilterContainer}>
+          <Text style={styles.filterLabel}>Team</Text>
+          <TouchableOpacity
+            style={styles.pocSelector}
+            onPress={() => { setShowTeamPicker(!showTeamPicker); setShowPocPicker(false); }}
+          >
+            <Text style={styles.pocSelectorText}>{teamFilter || 'All Teams'}</Text>
+            <Ionicons name={showTeamPicker ? 'chevron-up' : 'chevron-down'} size={20} color="#666" />
+          </TouchableOpacity>
+          {showTeamPicker && (
+            <View style={styles.pocPickerList}>
+              <ScrollView style={styles.pocScrollList} nestedScrollEnabled keyboardShouldPersistTaps="handled">
+                <TouchableOpacity
+                  style={[styles.pocItem, !teamFilter && styles.pocItemSelected]}
+                  onPress={() => { setTeamFilter(''); setShowTeamPicker(false); setSalesPocFilter(''); }}
+                >
+                  <Text style={[styles.pocItemText, !teamFilter && styles.pocItemTextSelected]}>All Teams</Text>
+                </TouchableOpacity>
+                {TEAMS.map(t => (
+                  <TouchableOpacity
+                    key={t}
+                    style={[styles.pocItem, teamFilter === t && styles.pocItemSelected]}
+                    onPress={() => { setTeamFilter(t); setShowTeamPicker(false); setSalesPocFilter(''); }}
+                  >
+                    <Text style={[styles.pocItemText, teamFilter === t && styles.pocItemTextSelected]}>{t}</Text>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            </View>
+          )}
+        </View>
+
+        {/* Exceed POC Filter */}
         <View style={styles.salesPocFilterContainer}>
           <Text style={styles.filterLabel}>Exceed POC</Text>
           <TouchableOpacity
@@ -180,7 +223,7 @@ export default function AdminQueriesList() {
           >
             <Text style={styles.pocSelectorText}>
               {salesPocFilter
-                ? salesUsers.find((u) => u.id === salesPocFilter)?.name || 'All'
+                ? allUsers.find((u: any) => u.id === salesPocFilter)?.name || 'All'
                 : 'All'}
             </Text>
             <Ionicons
@@ -234,7 +277,7 @@ export default function AdminQueriesList() {
                     All
                   </Text>
                 </TouchableOpacity>
-                {filteredSalesUsers.map((u) => (
+                {filteredPocUsers.map((u: any) => (
                   <TouchableOpacity
                     key={u.id}
                     style={[
@@ -257,7 +300,7 @@ export default function AdminQueriesList() {
                     </Text>
                   </TouchableOpacity>
                 ))}
-                {filteredSalesUsers.length === 0 && pocSearchText.length > 0 && (
+                {filteredPocUsers.length === 0 && pocSearchText.length > 0 && (
                   <View style={styles.noResultsContainer}>
                     <Text style={styles.noResultsText}>No matching POCs found</Text>
                   </View>

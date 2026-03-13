@@ -29,6 +29,7 @@ interface User {
   name: string;
   email: string;
   role: string;
+  team_name?: string;
 }
 
 export default function AdminDashboard() {
@@ -88,14 +89,19 @@ export default function AdminDashboard() {
   };
 
   const filteredSalesUsers = useMemo(() => {
-    if (!pocSearchText.trim()) return salesUsers;
+    let users = salesUsers;
+    // Cascade: if a team is selected, only show POCs from that team
+    if (selectedTeam) {
+      users = users.filter(u => (u as any).team_name === selectedTeam);
+    }
+    if (!pocSearchText.trim()) return users;
     const search = pocSearchText.toLowerCase();
-    return salesUsers.filter(
+    return users.filter(
       (u) =>
         u.name.toLowerCase().includes(search) ||
         u.email.toLowerCase().includes(search)
     );
-  }, [salesUsers, pocSearchText]);
+  }, [salesUsers, pocSearchText, selectedTeam]);
 
   if (loading) {
     return (

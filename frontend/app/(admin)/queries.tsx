@@ -89,8 +89,8 @@ export default function AdminQueriesList() {
     try {
       const params: any = {};
       if (statusFilter) params.status = statusFilter;
-      if (teamFilter) params.team_name = teamFilter;
-      else if (salesPocFilter) params.exceed_poc_user_id = salesPocFilter;
+      if (salesPocFilter) params.exceed_poc_user_id = salesPocFilter;
+      else if (teamFilter) params.team_name = teamFilter;
       
       const response = await api.get('/queries', { params });
       setQueries(response.data);

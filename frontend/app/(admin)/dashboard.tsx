@@ -74,8 +74,8 @@ export default function AdminDashboard() {
   const loadStats = async () => {
     try {
       const params: any = {};
-      if (selectedTeam) params.team_name = selectedTeam;
-      else if (selectedSalesPoc) params.exceed_poc_user_id = selectedSalesPoc;
+      if (selectedSalesPoc) params.exceed_poc_user_id = selectedSalesPoc;
+      else if (selectedTeam) params.team_name = selectedTeam;
       const response = await api.get('/queries/stats', { params });
       setStats(response.data);
     } catch (error) {

@@ -10,8 +10,11 @@ interface User {
   id: string;
   name: string;
   email: string;
-  role: 'admin' | 'sales';
+  role: 'admin' | 'team_lead' | 'sales';
   active: boolean;
+  team_name?: string;
+  team_lead_user_id?: string;
+  team_lead_name?: string;
 }
 
 interface AuthContextType {

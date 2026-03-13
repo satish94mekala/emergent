@@ -85,38 +85,30 @@ export default function UsersManagement() {
     );
   };
 
-  const renderUser = ({ item }: { item: User }) => (
-    <View style={styles.userCard}>
-      <View style={styles.userInfo}>
-        <View style={styles.avatar}>
-          <Ionicons name="person" size={24} color="#007AFF" />
-        </View>
-        <View style={styles.userDetails}>
-          <Text style={styles.userName}>{item.name}</Text>
-          <Text style={styles.userEmail}>{item.email}</Text>
-          <View style={styles.badges}>
-            <View
-              style={[
-                styles.roleBadge,
-                { backgroundColor: item.role === 'admin' ? '#FF9800' : '#2196F3' },
-              ]}
-            >
-              <Text style={styles.badgeText}>{item.role.toUpperCase()}</Text>
-            </View>
-            <View
-              style={[
-                styles.statusBadge,
-                { backgroundColor: item.active ? '#4CAF50' : '#F44336' },
-              ]}
-            >
-              <Text style={styles.badgeText}>
-                {item.active ? 'ACTIVE' : 'INACTIVE'}
-              </Text>
+  const renderUser = ({ item }: { item: User }) => {
+    const roleColors: any = { admin: '#FF9800', team_lead: '#9C27B0', sales: '#2196F3' };
+    const roleLabels: any = { admin: 'ADMIN', team_lead: 'TEAM LEAD', sales: 'SALES' };
+    return (
+      <View style={styles.userCard}>
+        <View style={styles.userInfo}>
+          <View style={styles.avatar}>
+            <Ionicons name="person" size={24} color="#007AFF" />
+          </View>
+          <View style={styles.userDetails}>
+            <Text style={styles.userName}>{item.name}</Text>
+            <Text style={styles.userEmail}>{item.email}</Text>
+            {item.team_name ? <Text style={styles.teamText}>{item.team_name}</Text> : null}
+            <View style={styles.badges}>
+              <View style={[styles.roleBadge, { backgroundColor: roleColors[item.role] || '#2196F3' }]}>
+                <Text style={styles.badgeText}>{roleLabels[item.role] || item.role.toUpperCase()}</Text>
+              </View>
+              <View style={[styles.statusBadge, { backgroundColor: item.active ? '#4CAF50' : '#F44336' }]}>
+                <Text style={styles.badgeText}>{item.active ? 'ACTIVE' : 'INACTIVE'}</Text>
+              </View>
             </View>
           </View>
         </View>
-      </View>
-      <View style={styles.userActions}>
+        <View style={styles.userActions}>
         <TouchableOpacity
           style={styles.actionButton}
           onPress={() => router.push(`/(admin)/user-form?id=${item.id}`)}
@@ -142,6 +134,7 @@ export default function UsersManagement() {
       </View>
     </View>
   );
+  };
 
   if (loading) {
     return (
@@ -241,7 +234,13 @@ const styles = StyleSheet.create({
   userEmail: {
     fontSize: 14,
     color: '#666',
-    marginBottom: 8,
+    marginBottom: 4,
+  },
+  teamText: {
+    fontSize: 12,
+    color: '#FF9800',
+    fontWeight: '500',
+    marginBottom: 4,
   },
   badges: {
     flexDirection: 'row',

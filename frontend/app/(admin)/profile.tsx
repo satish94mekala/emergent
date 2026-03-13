@@ -3,7 +3,6 @@ import { View, Text, StyleSheet, TouchableOpacity, Alert, ActivityIndicator, Pla
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import * as FileSystem from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { useAuth } from '../../contexts/AuthContext';
 import api from '../../utils/api';
@@ -32,34 +31,43 @@ export default function AdminProfile() {
         return;
       }
 
-      // Download CSV file
-      const fileUri = FileSystem.documentDirectory + `queries_export_${Date.now()}.csv`;
-      
-      const downloadResult = await FileSystem.downloadAsync(
-        `${process.env.EXPO_PUBLIC_BACKEND_URL}/api/queries/export/csv`,
-        fileUri,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
+      if (Platform.OS === 'web') {
+        // Web: direct download via fetch + blob
+        const response = await fetch(
+          `${process.env.EXPO_PUBLIC_BACKEND_URL}/api/queries/export/csv`,
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        const blob = await response.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `queries_export_${Date.now()}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        Alert.alert('Success', 'Data exported successfully');
+      } else {
+        // Native: use new File API from expo-file-system
+        const { File, Paths } = await import('expo-file-system/next');
+        const response = await fetch(
+          `${process.env.EXPO_PUBLIC_BACKEND_URL}/api/queries/export/csv`,
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        const csvText = await response.text();
+        const file = new File(Paths.cache, `queries_export_${Date.now()}.csv`);
+        file.text = csvText;
 
-      if (downloadResult.status === 200) {
-        // Check if sharing is available
         const isAvailable = await Sharing.isAvailableAsync();
         if (isAvailable) {
-          await Sharing.shareAsync(downloadResult.uri, {
+          await Sharing.shareAsync(file.uri, {
             mimeType: 'text/csv',
             dialogTitle: 'Export Queries Data',
             UTI: 'public.comma-separated-values-text',
           });
-          Alert.alert('Success', 'Data exported successfully');
         } else {
-          Alert.alert('Success', `File saved to: ${downloadResult.uri}`);
+          Alert.alert('Success', `File saved to: ${file.uri}`);
         }
-      } else {
-        Alert.alert('Error', 'Failed to export data');
       }
     } catch (error: any) {
       console.error('Export error:', error);

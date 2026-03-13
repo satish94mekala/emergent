@@ -36,46 +36,45 @@ export default function AdminDashboard() {
   const router = useRouter();
   const [stats, setStats] = useState<Stats | null>(null);
   const [salesUsers, setSalesUsers] = useState<User[]>([]);
+  const [allUsers, setAllUsers] = useState<User[]>([]);
+  const [teamLeads, setTeamLeads] = useState<any[]>([]);
   const [selectedSalesPoc, setSelectedSalesPoc] = useState<string>('');
+  const [selectedTeam, setSelectedTeam] = useState<string>('');
   const [showPocPicker, setShowPocPicker] = useState(false);
+  const [showTeamPicker, setShowTeamPicker] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [pocSearchText, setPocSearchText] = useState('');
 
-  useEffect(() => {
-    loadData();
-  }, []);
+  const TEAMS = [
+    "Servicing Team", "Edgar's Team", "Mansi's Team",
+    "Dhruv Thakkar's Team", "Harshil's Team", "Dinesh's Team",
+  ];
 
-  useEffect(() => {
-    if (!loading) {
-      loadStats();
-    }
-  }, [selectedSalesPoc]);
+  useEffect(() => { loadData(); }, []);
+  useEffect(() => { if (!loading) loadStats(); }, [selectedSalesPoc, selectedTeam]);
 
   const loadData = async () => {
     try {
-      await Promise.all([loadSalesUsers(), loadStats()]);
+      const [usersRes, leadsRes] = await Promise.all([
+        api.get('/users'),
+        api.get('/team-leads'),
+      ]);
+      setAllUsers(usersRes.data);
+      setSalesUsers(usersRes.data.filter((u: any) => u.role !== 'admin'));
+      setTeamLeads(leadsRes.data);
+      await loadStats();
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
   };
 
-  const loadSalesUsers = async () => {
-    try {
-      const response = await api.get('/users', { params: { role: 'sales' } });
-      setSalesUsers(response.data);
-    } catch (error) {
-      console.error('Error loading sales users:', error);
-    }
-  };
-
   const loadStats = async () => {
     try {
       const params: any = {};
-      if (selectedSalesPoc) {
-        params.exceed_poc_user_id = selectedSalesPoc;
-      }
+      if (selectedTeam) params.team_name = selectedTeam;
+      else if (selectedSalesPoc) params.exceed_poc_user_id = selectedSalesPoc;
       const response = await api.get('/queries/stats', { params });
       setStats(response.data);
     } catch (error) {
@@ -117,6 +116,38 @@ export default function AdminDashboard() {
         <View style={styles.header}>
           <Text style={styles.headerTitle}>Admin Dashboard</Text>
           <Text style={styles.headerSubtitle}>Welcome, {user?.name}</Text>
+        </View>
+
+        <View style={styles.filterCard}>
+          <Text style={styles.filterLabel}>Filter by Team</Text>
+          <TouchableOpacity
+            style={styles.pocSelector}
+            onPress={() => setShowTeamPicker(!showTeamPicker)}
+          >
+            <Text style={styles.pocSelectorText}>{selectedTeam || 'All Teams'}</Text>
+            <Ionicons name={showTeamPicker ? 'chevron-up' : 'chevron-down'} size={20} color="#666" />
+          </TouchableOpacity>
+          {showTeamPicker && (
+            <View style={styles.pocPickerList}>
+              <ScrollView style={styles.pocScrollList} nestedScrollEnabled keyboardShouldPersistTaps="handled">
+                <TouchableOpacity
+                  style={[styles.pocItem, !selectedTeam && styles.pocItemSelected]}
+                  onPress={() => { setSelectedTeam(''); setShowTeamPicker(false); setSelectedSalesPoc(''); }}
+                >
+                  <Text style={[styles.pocItemText, !selectedTeam && styles.pocItemTextSelected]}>All Teams</Text>
+                </TouchableOpacity>
+                {TEAMS.map(t => (
+                  <TouchableOpacity
+                    key={t}
+                    style={[styles.pocItem, selectedTeam === t && styles.pocItemSelected]}
+                    onPress={() => { setSelectedTeam(t); setShowTeamPicker(false); setSelectedSalesPoc(''); }}
+                  >
+                    <Text style={[styles.pocItemText, selectedTeam === t && styles.pocItemTextSelected]}>{t}</Text>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            </View>
+          )}
         </View>
 
         <View style={styles.filterCard}>

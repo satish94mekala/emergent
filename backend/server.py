@@ -206,6 +206,9 @@ async def get_team_member_ids(team_name: str) -> List[str]:
 SEED_USERS = [
     # Admin
     {"name": "Nayan", "email": "nayan@lap-ventures.com", "password": "admin123", "role": "admin", "team_name": None, "team_lead_email": None},
+    {"name": "Alok", "email": "alok@exceedworld.co.in", "password": "Alok@exceed", "role": "admin", "team_name": None, "team_lead_email": None},
+    {"name": "Afsar Zaidi", "email": "afsar@exceedworld.co.in", "password": "Afsar@exceed", "role": "admin", "team_name": None, "team_lead_email": None},
+    {"name": "Kamal Punwani", "email": "kamal@exceedworld.co.in", "password": "Kamal@exceed", "role": "admin", "team_name": None, "team_lead_email": None},
     
     # Servicing Team
     {"name": "Daisy Chaiwalla", "email": "daisy@exceedworld.co.in", "password": "daisy4832", "role": "team_lead", "team_name": "Servicing Team", "team_lead_email": "daisy@exceedworld.co.in"},

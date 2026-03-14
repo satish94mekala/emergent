@@ -48,25 +48,27 @@ export default function AdminProfile() {
         URL.revokeObjectURL(url);
         Alert.alert('Success', 'Data exported successfully');
       } else {
-        // Native: use new File API from expo-file-system
-        const { File, Paths } = await import('expo-file-system/next');
+        // Native: fetch CSV text, write to cache using legacy API, then share
+        const FileSystem = await import('expo-file-system');
         const response = await fetch(
           `${process.env.EXPO_PUBLIC_BACKEND_URL}/api/queries/export/csv`,
           { headers: { Authorization: `Bearer ${token}` } }
         );
         const csvText = await response.text();
-        const file = new File(Paths.cache, `queries_export_${Date.now()}.csv`);
-        file.text = csvText;
+        const fileUri = FileSystem.cacheDirectory + `queries_export_${Date.now()}.csv`;
+        await FileSystem.writeAsStringAsync(fileUri, csvText, {
+          encoding: FileSystem.EncodingType.UTF8,
+        });
 
         const isAvailable = await Sharing.isAvailableAsync();
         if (isAvailable) {
-          await Sharing.shareAsync(file.uri, {
+          await Sharing.shareAsync(fileUri, {
             mimeType: 'text/csv',
             dialogTitle: 'Export Queries Data',
             UTI: 'public.comma-separated-values-text',
           });
         } else {
-          Alert.alert('Success', `File saved to: ${file.uri}`);
+          Alert.alert('Success', `File saved to: ${fileUri}`);
         }
       }
     } catch (error: any) {

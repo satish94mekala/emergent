@@ -48,8 +48,8 @@ export default function AdminProfile() {
         URL.revokeObjectURL(url);
         Alert.alert('Success', 'Data exported successfully');
       } else {
-        // Native: fetch CSV text, write to cache, then share
-        const FileSystem = await import('expo-file-system');
+        // Native: fetch CSV, write to cache, then share
+        const FileSystem = await import('expo-file-system/legacy');
         const response = await fetch(
           `${process.env.EXPO_PUBLIC_BACKEND_URL}/api/queries/export/csv`,
           { headers: { Authorization: `Bearer ${token}` } }

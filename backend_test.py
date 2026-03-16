@@ -11,7 +11,7 @@ from datetime import datetime
 from typing import Dict, Any, Optional
 
 # Configuration - Use the production URL from frontend/.env
-BASE_URL = "https://sales-pipeline-pro-12.preview.emergentagent.com/api"
+BASE_URL = "https://exceed-sales-tracker.preview.emergentagent.com/api"
 ADMIN_EMAIL = "nayan@lap-ventures.com"
 ADMIN_PASSWORD = "admin123"
 

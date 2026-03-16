@@ -33,7 +33,8 @@
           "resizeMode": "contain",
           "backgroundColor": "#000000"
         }
-      ]
+      ],
+      "./plugins/withSanitizedProjectName"
     ],
     "experiments": {
       "typedRoutes": true
